@@ -1,0 +1,1689 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaLang Coding Browser</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel2: #1f2937;
+      --border: #334155;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+      --good: #34d399;
+      --warn: #fbbf24;
+      --bad: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220, #111827);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15,23,42,0.9);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+    header h1 { margin: 0; font-size: 24px; color: #fff; }
+    header p { margin: 6px 0 0; color: var(--muted); }
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr 1fr;
+      gap: 14px;
+      padding: 14px;
+      align-items: stretch;
+    }
+    .panel {
+      background: rgba(17,24,39,0.95);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 300px;
+    }
+    .panel h2 {
+      margin: 0;
+      padding: 12px 14px;
+      font-size: 15px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(31,41,55,0.8);
+      color: #f8fafc;
+    }
+    .panel .body { padding: 12px; }
+    .lessons {
+      max-height: calc(100vh - 120px);
+      overflow: auto;
+    }
+    .lesson-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .lesson-item:hover { border-color: var(--accent); }
+    .lesson-item.active { border-color: var(--accent); background: #132238; }
+    .lesson-title { font-weight: 600; display: block; }
+    .lesson-desc { font-size: 12px; color: var(--muted); margin-top: 4px; display:block; }
+    .lesson-content {
+      margin-top: 12px;
+      padding: 12px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .lesson-content h3 { margin: 0 0 8px; color: #fff; font-size: 16px; }
+    .lesson-content p { margin: 8px 0; color: #dbe4f0; }
+    .lesson-content ul { margin: 8px 0; padding-left: 18px; }
+    .lesson-content li { margin: 5px 0; }
+    .lesson-content code, .inline-code {
+      background: #1e293b;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #7dd3fc;
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 0.95em;
+    }
+    .lesson-content pre {
+      background: #020617;
+      border: 1px solid #243244;
+      padding: 10px;
+      border-radius: 8px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-size: 13px;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      flex-wrap: wrap;
+      background: rgba(31,41,55,0.5);
+    }
+    button, select {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    .primary {
+      background: #0ea5e9;
+      color: #062033;
+      border-color: #38bdf8;
+      font-weight: 700;
+    }
+    .primary:hover { background: #38bdf8; }
+    .ghost { background: transparent; }
+    .status {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    #editor {
+      width: 100%;
+      min-height: calc(100vh - 210px);
+      resize: vertical;
+      border: 0;
+      outline: none;
+      padding: 14px;
+      background: #020617;
+      color: #e2e8f0;
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+      tab-size: 2;
+    }
+    #output {
+      margin: 0;
+      min-height: calc(100vh - 250px);
+      padding: 14px;
+      background: #020617;
+      color: #dbe7f5;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .output-meta {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .pill { padding: 2px 8px; border-radius: 999px; background: #0f172a; border: 1px solid var(--border); }
+    .ok { color: var(--good); }
+    .err { color: var(--bad); }
+    .note { color: var(--warn); }
+    .footer-note { padding: 10px 14px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
+    @media (max-width: 1200px) {
+      .app { grid-template-columns: 1fr; }
+      #editor, #output { min-height: 320px; }
+      .lessons { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NovaLang Coding Browser</h1>
+    <p>A browser-based coding playground for NovaLang — a simple language for general coding, math (1st grade to college), n-variables, and autocorrect.</p>
+  </header>
+
+  <div class="app">
+    <!-- Lessons -->
+    <section class="panel lessons">
+      <h2>Lessons (Everything)</h2>
+      <div class="body">
+        <div id="lessonList"></div>
+        <div id="lessonContent" class="lesson-content"></div>
+      </div>
+    </section>
+
+    <!-- Editor -->
+    <section class="panel">
+      <h2>Code Editor</h2>
+      <div class="toolbar">
+        <button class="primary" id="runBtn">▶ Preview / Run</button>
+        <button id="clearBtn" class="ghost">Clear Output</button>
+        <select id="exampleSelect" title="Load example">
+          <option value="welcome">Load example...</option>
+          <option value="basics">Basics</option>
+          <option value="math">Math (1st grade → algebra)</option>
+          <option value="college">College math (nvars/calculus)</option>
+          <option value="autocorrect">Autocorrect demo</option>
+          <option value="full">All-in-one demo</option>
+        </select>
+        <span class="status" id="status">Ready</span>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="footer-note">Tip: Press <span class="inline-code">Ctrl+Enter</span> to run. Use <span class="inline-code">print(...)</span> to show output.</div>
+    </section>
+
+    <!-- Preview -->
+    <section class="panel">
+      <h2>Preview (Output)</h2>
+      <div class="output-meta">
+        <span class="pill">Language: <strong>NovaLang</strong></span>
+        <span class="pill">Autocorrect: <strong id="acStatus">ON</strong></span>
+        <span class="pill">Mode: <strong>Browser preview</strong></span>
+      </div>
+      <pre id="output">Press "Preview / Run" to see the result here.</pre>
+    </section>
+  </div>
+
+  <script>
+  // =========================
+  // NovaLang JS Interpreter
+  // =========================
+  (function () {
+    "use strict";
+
+    // ---------- Autocorrect ----------
+    function levenshtein(a, b) {
+      a = a.toLowerCase(); b = b.toLowerCase();
+      if (a === b) return 0;
+      if (!a.length) return b.length;
+      if (!b.length) return a.length;
+      let prev = Array.from({length: b.length + 1}, (_, i) => i);
+      for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        for (let j = 1; j <= b.length; j++) {
+          const ins = cur[j-1] + 1;
+          const del = prev[j] + 1;
+          const sub = prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1);
+          cur.push(Math.min(ins, del, sub));
+        }
+        prev = cur;
+      }
+      return prev[prev.length - 1];
+    }
+
+    const AUTOCORRECT = { enabled: true, notes: [] };
+
+    function suggest(name, candidates, limit=3) {
+      const scored = candidates.map(c => {
+        const d = levenshtein(name, c);
+        const prefixBonus = c.toLowerCase().startsWith((name[0]||'').toLowerCase()) ? 0 : 1;
+        return {c, d, score: d + prefixBonus * 0.1};
+      }).sort((x,y) => x.score - y.score || x.c.length - y.c.length);
+      const out = [];
+      const maxd = name.length <= 4 ? 1 : name.length <= 7 ? 2 : 3;
+      for (const s of scored) {
+        if (s.d <= maxd && s.c !== name) out.push(s.c);
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+
+    function autoResolve(name, candidates) {
+      if (!AUTOCORRECT.enabled) return null;
+      const s = suggest(name, candidates);
+      if (s.length) {
+        AUTOCORRECT.notes.push(`[autocorrect] '${name}' -> '${s[0]}'`);
+        return s[0];
+      }
+      return null;
+    }
+
+    // ---------- Lexer ----------
+    const KEYWORDS = new Set(["let","fn","return","if","else","while","for","in","true","false","null","and","or","not","print","break","continue","then","end"]);
+    function looksLikeKeyword(name) {
+      for (const kw of KEYWORDS) {
+        const d = levenshtein(name, kw);
+        if (d <= 2 && name.length >= 2) {
+          if (name.length <= 3 && d === 2) continue;
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function lex(source) {
+      const tokens = [];
+      let i = 0, line = 1, col = 1;
+      function push(type, value) { tokens.push({type, value, line, col}); }
+      while (i < source.length) {
+        const ch = source[i];
+        if (ch === '\n') { tokens.push({type:'NEWLINE', value:'\n', line, col}); i++; line++; col=1; continue; }
+        if (/[ \t\r]/.test(ch)) { i++; col++; continue; }
+        if (ch === '#') { while (i < source.length && source[i] !== '\n') { i++; col++; } continue; }
+        if (/[0-9]/.test(ch)) {
+          let j=i, dot=false;
+          while (j < source.length && /[0-9.]/.test(source[j])) { if (source[j]==='.') { if (dot) break; dot=true; } j++; }
+          const raw = source.slice(i,j); push('NUMBER', dot ? parseFloat(raw) : parseInt(raw,10)); col += j-i; i=j; continue;
+        }
+        if (ch === '"' || ch === "'") {
+          const quote = ch; let j=i+1, out='';
+          while (j < source.length && source[j] !== quote) {
+            if (source[j] === '\\') { const n = source[j+1]; const map = {n:'\n',t:'\t',r:'\r','"':'"',"'":"'","\\":"\\"}; out += map[n] ?? n; j+=2; }
+            else { out += source[j]; j++; }
+          }
+          if (j >= source.length) throw new Error(`Unterminated string at line ${line}`);
+          tokens.push({type:'STRING', value:out, line, col}); col += (j+1-i); i = j+1; continue;
+        }
+        if (/[A-Za-z_]/.test(ch)) {
+          let j=i; while (j < source.length && /[A-Za-z_0-9]/.test(source[j])) j++;
+          let raw = source.slice(i,j);
+          if (!KEYWORDS.has(raw) && looksLikeKeyword(raw)) {
+            const fixed = autoResolve(raw, Array.from(KEYWORDS));
+            if (fixed) raw = fixed;
+          }
+          if (KEYWORDS.has(raw)) {
+            if (raw === 'true' || raw === 'false') tokens.push({type:'BOOL', value: raw==='true', line, col});
+            else if (raw === 'null') tokens.push({type:'NULL', value:null, line, col});
+            else if (raw === 'and') tokens.push({type:'AND', value:raw, line, col});
+            else if (raw === 'or') tokens.push({type:'OR', value:raw, line, col});
+            else if (raw === 'not') tokens.push({type:'NOT', value:raw, line, col});
+            else tokens.push({type: raw.toUpperCase(), value: raw, line, col});
+          } else {
+            tokens.push({type:'ID', value:raw, line, col});
+          }
+          col += j-i; i=j; continue;
+        }
+        const two = source.slice(i,i+2);
+        const twoMap = {'==':'EQEQ','!=':'NEQ','<=':'LTE','>=':'GTE','->':'ARROW','..':'DOTDOT'};
+        if (twoMap[two]) { tokens.push({type:twoMap[two], value:two, line, col}); i+=2; col+=2; continue; }
+        const oneMap = {'+':'PLUS','-':'MINUS','*':'STAR','/':'SLASH','%':'PERCENT','^':'POW','(':'LPAREN',')':'RPAREN','{':'LBRACE','}':'RBRACE','[':'LBRACK',']':'RBRACK',',':'COMMA',':':'COLON','=':'EQ','<':'LT','>':'GT','!':'BANG'};
+        if (oneMap[ch]) { tokens.push({type:oneMap[ch], value:ch, line, col}); i++; col++; continue; }
+        throw new Error(`Unexpected character '${ch}' at line ${line}, col ${col}`);
+      }
+      tokens.push({type:'EOF', value:null, line, col});
+      return tokens;
+    }
+
+    // ---------- Parser ----------
+    function parse(tokens) {
+      let pos = 0;
+      const peek = (o=0) => tokens[pos+o] || tokens[tokens.length-1];
+      const at = (...ts) => ts.includes(peek().type);
+      const advance = () => { const t = peek(); if (t.type !== 'EOF') pos++; return t; };
+      const eat = (t) => { const tok = peek(); if (tok.type !== t) throw new Error(`Expected ${t} but got ${tok.type} (${tok.value}) at line ${tok.line}, col ${tok.col}`); return advance(); };
+      const skipNL = () => { while (at('NEWLINE')) advance(); };
+
+      function parseProgram() {
+        const stmts = []; skipNL();
+        while (!at('EOF')) { stmts.push(statement()); skipNL(); }
+        return {type:'Block', statements: stmts};
+      }
+      function block() {
+        skipNL(); eat('LBRACE'); const stmts=[]; skipNL();
+        while (!at('RBRACE','EOF')) { stmts.push(statement()); skipNL(); }
+        eat('RBRACE'); return {type:'Block', statements: stmts};
+      }
+      function statement() {
+        if (at('LET')) { advance(); const name = eat('ID').value; eat('EQ'); return {type:'Assign', name, value: expr(), declare:true}; }
+        if (at('FN')) return fnDef();
+        if (at('IF')) return ifStmt();
+        if (at('WHILE')) return whileStmt();
+        if (at('FOR')) return forStmt();
+        if (at('RETURN')) { advance(); if (at('NEWLINE','EOF','RBRACE')) return {type:'Return', value:null}; return {type:'Return', value: expr()}; }
+        if (at('BREAK')) { advance(); return {type:'Break'}; }
+        if (at('CONTINUE')) { advance(); return {type:'Continue'}; }
+        if (at('PRINT')) return printStmt();
+        if (at('ID') && peek(1).type === 'EQ') { const name = advance().value; eat('EQ'); return {type:'Assign', name, value: expr(), declare:false}; }
+        return expr();
+      }
+      function fnDef() {
+        eat('FN'); const name = eat('ID').value; eat('LPAREN'); const params=[];
+        if (!at('RPAREN')) { params.push(eat('ID').value); while (at('COMMA')) { advance(); if (at('RPAREN')) break; params.push(eat('ID').value); } }
+        eat('RPAREN'); return {type:'FnDef', name, params, body: block()};
+      }
+      function ifStmt() {
+        eat('IF'); const cond = expr(); const thenBlock = block(); skipNL(); let elseBlock=null;
+        if (at('ELSE')) { advance(); if (at('IF')) elseBlock = {type:'Block', statements:[ifStmt()]}; else elseBlock = block(); }
+        return {type:'If', cond, thenBlock, elseBlock};
+      }
+      function whileStmt() { eat('WHILE'); const cond = expr(); return {type:'While', cond, body:block()}; }
+      function forStmt() { eat('FOR'); const v = eat('ID').value; eat('IN'); const iterable = expr(); return {type:'For', var:v, iterable, body:block()}; }
+      function printStmt() {
+        eat('PRINT'); const args=[];
+        if (at('LPAREN')) { advance(); if (!at('RPAREN')) { args.push(expr()); while (at('COMMA')) { advance(); if (at('RPAREN')) break; args.push(expr()); } } eat('RPAREN'); return {type:'Print', args}; }
+        args.push(expr()); while (at('COMMA')) { advance(); args.push(expr()); } return {type:'Print', args};
+      }
+
+      function expr() { return orExpr(); }
+      function orExpr() { let n = andExpr(); while (at('OR')) { advance(); n = {type:'BinOp', op:'or', left:n, right:andExpr()}; } return n; }
+      function andExpr() { let n = notExpr(); while (at('AND')) { advance(); n = {type:'BinOp', op:'and', left:n, right:notExpr()}; } return n; }
+      function notExpr() { if (at('NOT','BANG')) { advance(); return {type:'Unary', op:'not', expr:notExpr()}; } return comparison(); }
+      function comparison() { let n = rangeExpr(); while (at('EQEQ','NEQ','LT','GT','LTE','GTE')) { const op=advance().type; n={type:'BinOp', op, left:n, right:rangeExpr()}; } return n; }
+      function rangeExpr() { let n = additive(); if (at('DOTDOT')) { advance(); n={type:'BinOp', op:'RANGE', left:n, right:additive()}; } return n; }
+      function additive() { let n = mult(); while (at('PLUS','MINUS')) { const op=advance().type; n={type:'BinOp', op, left:n, right:mult()}; } return n; }
+      function mult() { let n = power(); while (at('STAR','SLASH','PERCENT')) { const op=advance().type; n={type:'BinOp', op, left:n, right:power()}; } return n; }
+      function power() { let n = unary(); if (at('POW')) { advance(); n={type:'BinOp', op:'POW', left:n, right:power()}; } return n; }
+      function unary() { if (at('MINUS')) { advance(); return {type:'Unary', op:'-', expr:unary()}; } if (at('PLUS')) { advance(); return {type:'Unary', op:'+', expr:unary()}; } return postfix(); }
+      function postfix() {
+        let n = primary();
+        while (true) {
+          if (at('LPAREN')) {
+            advance(); const args=[]; if (!at('RPAREN')) { args.push(expr()); while (at('COMMA')) { advance(); if (at('RPAREN')) break; args.push(expr()); } } eat('RPAREN');
+            n = {type:'Call', func:n, args};
+          } else if (at('LBRACK')) {
+            advance(); const idx = expr(); eat('RBRACK'); n = {type:'Index', target:n, index:idx};
+          } else break;
+        }
+        return n;
+      }
+      function primary() {
+        const t = peek();
+        if (at('NUMBER')) { advance(); return {type:'Number', value:t.value}; }
+        if (at('STRING')) { advance(); return {type:'String', value:t.value}; }
+        if (at('BOOL')) { advance(); return {type:'Bool', value:t.value}; }
+        if (at('NULL')) { advance(); return {type:'Null'}; }
+        if (at('ID')) { advance(); return {type:'Var', name:t.value, line:t.line, col:t.col}; }
+        if (at('LPAREN')) { advance(); const e = expr(); eat('RPAREN'); return e; }
+        if (at('LBRACK')) return listLiteral();
+        if (at('LBRACE')) return dictLiteral();
+        throw new Error(`Unexpected token ${t.type} (${t.value}) at line ${t.line}, col ${t.col}`);
+      }
+      function listLiteral() {
+        eat('LBRACK'); const items=[]; skipNL();
+        if (!at('RBRACK')) { items.push(expr()); skipNL(); while (at('COMMA')) { advance(); skipNL(); if (at('RBRACK')) break; items.push(expr()); skipNL(); } }
+        eat('RBRACK'); return {type:'List', items};
+      }
+      function dictLiteral() {
+        eat('LBRACE'); const pairs=[]; skipNL();
+        if (!at('RBRACE')) { pairs.push(dictPair()); skipNL(); while (at('COMMA')) { advance(); skipNL(); if (at('RBRACE')) break; pairs.push(dictPair()); skipNL(); } }
+        eat('RBRACE'); return {type:'Dict', pairs};
+      }
+      function dictPair() {
+        if (at('ID') && peek(1).type === 'COLON') { const k = advance().value; eat('COLON'); return {key:{type:'String', value:k}, value: expr()}; }
+        const k = expr(); eat('COLON'); return {key:k, value: expr()};
+      }
+
+      return parseProgram();
+    }
+    // ---------- Runtime ----------
+    class ReturnSignal { constructor(value){ this.value = value; } }
+    class BreakSignal {}
+    class ContinueSignal {}
+
+    class Env {
+      constructor(parent=null) { this.values = new Map(); this.parent = parent; }
+      get(name) {
+        if (this.values.has(name)) return this.values.get(name);
+        if (this.parent) return this.parent.get(name);
+        const candidates = this.allNames();
+        const fixed = autoResolve(name, candidates);
+        if (fixed) {
+          const found = this.getIfExists(fixed);
+          if (found.found) return found.value;
+        }
+        for (const [k,v] of this.allEntries()) {
+          if (k.toLowerCase() === name.toLowerCase()) { AUTOCORRECT.notes.push(`[autocorrect] '${name}' -> '${k}'`); return v; }
+        }
+        const sugg = suggest(name, candidates);
+        throw new Error(`Undefined name '${name}'.${sugg.length ? " Did you mean: " + sugg.join(', ') + "?" : ""}`);
+      }
+      getIfExists(name) {
+        if (this.values.has(name)) return {found:true, value:this.values.get(name)};
+        if (this.parent) return this.parent.getIfExists(name);
+        return {found:false};
+      }
+      set(name, value, declare=false) {
+        if (declare) { this.values.set(name, value); return; }
+        if (this.values.has(name)) { this.values.set(name, value); return; }
+        if (this.parent && this.parent.has(name)) { this.parent.set(name, value, false); return; }
+        // autocorrect assignment to existing name
+        const fixed = autoResolve(name, this.allNames());
+        if (fixed) {
+          const env = this.findEnv(fixed);
+          if (env) { env.values.set(fixed, value); return; }
+        }
+        this.values.set(name, value);
+      }
+      define(name, value) { this.values.set(name, value); }
+      has(name) { return this.values.has(name) || (this.parent ? this.parent.has(name) : false); }
+      findEnv(name) { if (this.values.has(name)) return this; return this.parent ? this.parent.findEnv(name) : null; }
+      allNames() { const s = new Set(this.values.keys()); if (this.parent) for (const n of this.parent.allNames()) s.add(n); return Array.from(s); }
+      allEntries() {
+        const m = new Map();
+        if (this.parent) for (const [k,v] of this.parent.allEntries()) m.set(k,v);
+        for (const [k,v] of this.values.entries()) m.set(k,v);
+        return m.entries();
+      }
+    }
+
+    function isTruthy(v) {
+      if (v === null || v === false) return false;
+      if (v === 0 || v === '' ) return false;
+      if (Array.isArray(v) && v.length === 0) return false;
+      if (isPlainObject(v) && Object.keys(v).length === 0) return false;
+      return true;
+    }
+    function isPlainObject(v) { return v && typeof v === 'object' && !Array.isArray(v) && !v.__novaFn && !v.__builtin; }
+    function stringify(v) {
+      if (v === null || v === undefined) return 'null';
+      if (typeof v === 'boolean') return v ? 'true' : 'false';
+      if (typeof v === 'number') {
+        if (Number.isInteger(v)) return String(v);
+        // clean floating noise
+        const r = Math.round(v);
+        if (Math.abs(v - r) < 1e-10) return String(r);
+        return String(parseFloat(v.toPrecision(12)));
+      }
+      if (typeof v === 'string') return v;
+      if (Array.isArray(v)) return '[' + v.map(stringify).join(', ') + ']';
+      if (v && v.__novaFn) return `<fn ${v.name}(${v.params.join(', ')})>`;
+      if (v && v.__builtin) return `<builtin ${v.name}>`;
+      if (isPlainObject(v)) {
+        const entries = Object.keys(v).map(k => `${stringify(k)}: ${stringify(v[k])}`);
+        return '{' + entries.join(', ') + '}';
+      }
+      return String(v);
+    }
+
+    function num(x) {
+      if (typeof x === 'number') return x;
+      if (typeof x === 'boolean') return x ? 1 : 0;
+      if (typeof x === 'string' && x.trim() !== '' && !isNaN(Number(x))) return Number(x);
+      throw new Error(`Expected a number, got ${typeof x} (${stringify(x)})`);
+    }
+    function cleanNum(x) {
+      if (typeof x !== 'number' || !isFinite(x)) return x;
+      const r = Math.round(x);
+      if (Math.abs(x - r) < 1e-9) return r;
+      return parseFloat(x.toPrecision(12));
+    }
+    function flattenArgs(args) {
+      const out = [];
+      for (const a of args) {
+        if (Array.isArray(a)) for (const x of a) out.push(Number(x));
+        else out.push(Number(a));
+      }
+      return out;
+    }
+
+    // ---------- Safe math expression evaluator (for solve/calc/derivative/integral) ----------
+    const SAFE_MATH = {
+      abs: Math.abs, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos, tan: Math.tan,
+      asin: Math.asin, acos: Math.acos, atan: Math.atan, atan2: Math.atan2,
+      sinh: Math.sinh || ((x)=> (Math.exp(x)-Math.exp(-x))/2),
+      cosh: Math.cosh || ((x)=> (Math.exp(x)+Math.exp(-x))/2),
+      tanh: Math.tanh || ((x)=> { const e1=Math.exp(x), e2=Math.exp(-x); return (e1-e2)/(e1+e2); }),
+      ln: Math.log, log2: Math.log2 || ((x)=>Math.log(x)/Math.LN2),
+      log10: Math.log10 || ((x)=>Math.log(x)/Math.LN10),
+      exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round,
+      pi: Math.PI, e: Math.E, E: Math.E, tau: Math.PI * 2,
+      pow: Math.pow, min: Math.min, max: Math.max,
+      log: (x, base=10) => Math.log(x) / Math.log(base),
+      factorial: (n) => { n = Math.trunc(n); if (n < 0) throw new Error('factorial of negative'); let r=1; for(let i=2;i<=n;i++) r*=i; return r; }
+    };
+
+    function normalizeExpr(expr) {
+      let s = String(expr).replace(/\^/g, '**');
+      // implicit multiplication: 2x, 2(x), )(, )x
+      s = s.replace(/(\d)([A-Za-z_(])/g, '$1*$2');
+      s = s.replace(/\)\(/g, ')*(');
+      s = s.replace(/\)([A-Za-z_])/g, ')*$1');
+      return s;
+    }
+
+    function safeEvalExpr(expr, vars) {
+      const s = normalizeExpr(expr);
+      // allow only safe chars/tokens
+      const tokens = s.match(/\d+(?:\.\d+)?|[A-Za-z_][A-Za-z_0-9]*|\*\*|==|!=|<=|>=|[+\-*/%(),.<>\s]/g) || [];
+      let rebuilt = tokens.join('');
+      const names = rebuilt.match(/[A-Za-z_][A-Za-z_0-9]*/g) || [];
+      const allowed = new Set([...Object.keys(SAFE_MATH), ...Object.keys(vars||{})]);
+      for (const name of names) {
+        if (!allowed.has(name)) {
+          const fixed = autoResolve(name, Array.from(allowed));
+          if (fixed) {
+            rebuilt = rebuilt.replace(new RegExp(`\\b${name}\\b`, 'g'), fixed);
+          } else {
+            throw new Error(`Unknown name '${name}' in expression. Allowed: variables + math functions.`);
+          }
+        }
+      }
+      const env = Object.assign({}, SAFE_MATH, vars || {});
+      const argNames = Object.keys(env);
+      const argVals = argNames.map(k => env[k]);
+      try {
+        // eslint-disable-next-line no-new-func
+        const fn = new Function(...argNames, `"use strict"; return (${rebuilt});`);
+        return fn(...argVals);
+      } catch (e) {
+        throw new Error(`Could not evaluate expression '${expr}': ${e.message}`);
+      }
+    }
+
+    function calcExpr(expr, varsMap={}) {
+      const vars = {};
+      if (varsMap && typeof varsMap === 'object' && !Array.isArray(varsMap)) {
+        for (const k of Object.keys(varsMap)) vars[String(k)] = Number(varsMap[k]);
+      } else if (varsMap !== undefined && varsMap !== null) {
+        throw new Error("calc(expr, vars) expects vars as a map, e.g. {x: 2, y: 3}");
+      }
+      return cleanNum(safeEvalExpr(String(expr), vars));
+    }
+
+    function linspace(start, stop, n=10) {
+      n = Math.trunc(n);
+      if (n <= 1) return [start];
+      const step = (stop - start) / (n - 1);
+      return Array.from({length:n}, (_,i)=> start + i*step);
+    }
+
+    function solveEquation(equation, variable='x', guess=1, lo=-1000, hi=1000, varsMap=null) {
+      const eq = String(equation).trim();
+      let left, right;
+      if (eq.includes('=')) { const parts = eq.split('='); left = parts[0]; right = parts.slice(1).join('='); }
+      else { left = eq; right = '0'; }
+      const v = String(variable).trim();
+      const known = {};
+      if (varsMap && typeof varsMap === 'object' && !Array.isArray(varsMap)) {
+        for (const k of Object.keys(varsMap)) known[String(k)] = Number(varsMap[k]);
+      }
+      function f(x) {
+        try {
+          const env = Object.assign({}, known); env[v] = x;
+          return Number(safeEvalExpr(left, env)) - Number(safeEvalExpr(right, env));
+        } catch { return NaN; }
+      }
+      // Newton
+      let x = Number(guess);
+      for (let i=0;i<80;i++) {
+        const fx = f(x);
+        if (!isFinite(fx)) break;
+        if (Math.abs(fx) < 1e-9) return cleanNum(x);
+        const h = 1e-6;
+        const d = (f(x+h) - f(x-h)) / (2*h);
+        if (!isFinite(d) || d === 0) break;
+        const x2 = x - fx/d;
+        if (Math.abs(x2-x) < 1e-10) return cleanNum(x2);
+        x = x2;
+      }
+      // bisection scan
+      const points = linspace(Number(lo), Number(hi), 400);
+      const brackets = [];
+      let prevX = points[0], prevF = f(prevX);
+      for (let i=1;i<points.length;i++) {
+        const px = points[i], fx = f(px);
+        if (isFinite(prevF) && isFinite(fx)) {
+          if (prevF === 0) return cleanNum(prevX);
+          if (prevF * fx < 0) brackets.push([prevX, px]);
+        }
+        prevX = px; prevF = fx;
+      }
+      if (!brackets.length) {
+        for (const g0 of [0,1,-1,2,-2,10,-10,0.5,-0.5]) {
+          let xx = g0;
+          let ok = true;
+          for (let i=0;i<80;i++) {
+            const fx = f(xx); if (!isFinite(fx)) { ok=false; break; }
+            if (Math.abs(fx) < 1e-9) return cleanNum(xx);
+            const h=1e-6, d=(f(xx+h)-f(xx-h))/(2*h);
+            if (!isFinite(d) || d===0) { ok=false; break; }
+            const x2 = xx - fx/d; if (Math.abs(x2-xx) < 1e-10) return cleanNum(x2);
+            xx = x2;
+          }
+          if (!ok) continue;
+        }
+        throw new Error(`Could not solve equation for '${v}'. Try a different guess or bounds.`);
+      }
+      const roots = [];
+      for (const [a,b] of brackets) {
+        const r = bisection(f,a,b);
+        if (r !== null && !roots.some(xr => Math.abs(xr-r) < 1e-5)) roots.push(r);
+      }
+      if (!roots.length) throw new Error(`Could not solve equation for '${v}'.`);
+      const cleaned = roots.map(cleanNum);
+      return cleaned.length === 1 ? cleaned[0] : cleaned;
+    }
+
+    function bisection(f,a,b) {
+      let fa=f(a), fb=f(b);
+      if (!isFinite(fa) || !isFinite(fb)) return null;
+      if (fa===0) return a; if (fb===0) return b;
+      if (fa*fb>0) return null;
+      for (let i=0;i<120;i++) {
+        const mid=(a+b)/2, fm=f(mid);
+        if (!isFinite(fm)) return null;
+        if (Math.abs(fm) < 1e-10 || (b-a)/2 < 1e-10) return mid;
+        if (fa*fm < 0) { b=mid; fb=fm; } else { a=mid; fa=fm; }
+      }
+      return (a+b)/2;
+    }
+
+    function derivative(expr, variable='x', at=0, h=1e-5) {
+      const v = String(variable); const x0 = Number(at);
+      const f = (x) => Number(safeEvalExpr(String(expr), {[v]: x}));
+      const val = (f(x0+h) - f(x0-h)) / (2*h);
+      const h2 = h/10;
+      const val2 = (f(x0+h2) - f(x0-h2)) / (2*h2);
+      return cleanNum((4*val2 - val) / 3);
+    }
+
+    function integral(expr, variable='x', a=0, b=1, n=1000) {
+      const v = String(variable); a=Number(a); b=Number(b); n=Math.trunc(n);
+      if (n%2===1) n++;
+      const f = (x) => Number(safeEvalExpr(String(expr), {[v]: x}));
+      const hstep = (b-a)/n;
+      let s = f(a) + f(b);
+      for (let i=1;i<n;i++) { const x=a+i*hstep; s += (i%2===1 ? 4 : 2) * f(x); }
+      return cleanNum(s * hstep / 3);
+    }
+
+    function gaussSolve(A,b) {
+      const n=b.length;
+      const M = A.map((row,i)=> row.slice().concat([b[i]]));
+      for (let col=0; col<n; col++) {
+        let pivot = col;
+        for (let r=col+1;r<n;r++) if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot=r;
+        if (Math.abs(M[pivot][col]) < 1e-12) return null;
+        [M[col], M[pivot]] = [M[pivot], M[col]];
+        for (let row=0; row<n; row++) {
+          if (row===col) continue;
+          const factor = M[row][col] / M[col][col];
+          if (factor === 0) continue;
+          for (let k=col; k<=n; k++) M[row][k] -= factor * M[col][k];
+        }
+      }
+      return M.map((row,i)=> row[n] / row[i]);
+    }
+
+    function solveSystem(equations, varsList, guesses=null) {
+      if (!Array.isArray(equations) || !Array.isArray(varsList)) throw new Error("solve_system(equations, vars) expects two lists");
+      const eqs = equations.map(String);
+      const names = varsList.map(String);
+      const n = names.length;
+      if (eqs.length !== n) throw new Error("Number of equations must match number of variables");
+      let x = guesses ? guesses.map(Number) : Array(n).fill(0);
+      if (x.length !== n) throw new Error("guesses must match number of variables");
+
+      function residual(xv) {
+        const env = {}; for (let i=0;i<n;i++) env[names[i]] = xv[i];
+        return eqs.map(eq => {
+          let left,right;
+          if (eq.includes('=')) { const parts=eq.split('='); left=parts[0]; right=parts.slice(1).join('='); }
+          else { left=eq; right='0'; }
+          return Number(safeEvalExpr(left, env)) - Number(safeEvalExpr(right, env));
+        });
+      }
+
+      for (let iter=0; iter<120; iter++) {
+        const r = residual(x);
+        if (Math.max(...r.map(v=>Math.abs(v))) < 1e-9) {
+          const out = {}; for (let i=0;i<n;i++) out[names[i]] = cleanNum(x[i]); return out;
+        }
+        const J = Array.from({length:n}, ()=> Array(n).fill(0));
+        const eps = 1e-6;
+        for (let j=0;j<n;j++) {
+          const x1=x.slice(), x2=x.slice(); x1[j]+=eps; x2[j]-=eps;
+          const r1=residual(x1), r2=residual(x2);
+          for (let i=0;i<n;i++) J[i][j] = (r1[i]-r2[i])/(2*eps);
+        }
+        const delta = gaussSolve(J, r.map(v=>-v));
+        if (!delta) break;
+        x = x.map((v,i)=> v + delta[i]);
+        if (Math.max(...delta.map(v=>Math.abs(v))) < 1e-10) {
+          const out = {}; for (let i=0;i<n;i++) out[names[i]] = cleanNum(x[i]); return out;
+        }
+      }
+      const r = residual(x);
+      if (Math.max(...r.map(v=>Math.abs(v))) < 1e-6) {
+        const out = {}; for (let i=0;i<n;i++) out[names[i]] = cleanNum(x[i]); return out;
+      }
+      throw new Error("Could not solve system. Try different initial guesses.");
+    }
+    // ---------- Evaluator ----------
+    function makeInterpreter(outputLines) {
+      const global = new Env(null);
+      installBuiltins(global, outputLines);
+
+      function evalNode(node, env) {
+        switch (node.type) {
+          case 'Number': return node.value;
+          case 'String': return node.value;
+          case 'Bool': return node.value;
+          case 'Null': return null;
+          case 'Var': return env.get(node.name);
+          case 'Assign': { const v = evalNode(node.value, env); env.set(node.name, v, !!node.declare); return v; }
+          case 'BinOp': return evalBinOp(node, env);
+          case 'Unary': return evalUnary(node, env);
+          case 'List': return node.items.map(n => evalNode(n, env));
+          case 'Dict': {
+            const obj = {};
+            for (const p of node.pairs) { obj[String(evalNode(p.key, env))] = evalNode(p.value, env); }
+            return obj;
+          }
+          case 'Index': {
+            const target = evalNode(node.target, env);
+            const idx = evalNode(node.index, env);
+            if (Array.isArray(target) || typeof target === 'string') {
+              const i = Math.trunc(Number(idx));
+              return target[i];
+            }
+            if (target && typeof target === 'object') return target[String(idx)];
+            throw new Error(`Cannot index ${typeof target}`);
+          }
+          case 'Call': {
+            const fn = evalNode(node.func, env);
+            const args = node.args.map(a => evalNode(a, env));
+            return callFn(fn, args);
+          }
+          case 'Block': return evalBlock(node, new Env(env));
+          case 'If': {
+            if (isTruthy(evalNode(node.cond, env))) return evalBlock(node.thenBlock, new Env(env));
+            if (node.elseBlock) return evalBlock(node.elseBlock, new Env(env));
+            return null;
+          }
+          case 'While': {
+            let res = null;
+            while (isTruthy(evalNode(node.cond, env))) {
+              try { res = evalBlock(node.body, new Env(env)); }
+              catch (e) { if (e instanceof BreakSignal) break; if (e instanceof ContinueSignal) continue; throw e; }
+            }
+            return res;
+          }
+          case 'For': {
+            const it = evalNode(node.iterable, env);
+            let res = null;
+            if (!Array.isArray(it) && typeof it !== 'string') throw new Error('for loop expects a list/range/string');
+            for (const item of (typeof it === 'string' ? it.split('') : it)) {
+              const loopEnv = new Env(env);
+              loopEnv.define(node.var, item);
+              try { res = evalBlock(node.body, loopEnv); }
+              catch (e) { if (e instanceof BreakSignal) break; if (e instanceof ContinueSignal) continue; throw e; }
+            }
+            return res;
+          }
+          case 'FnDef': {
+            const fn = {__novaFn:true, name:node.name, params:node.params, body:node.body, closure:env};
+            env.define(node.name, fn);
+            return fn;
+          }
+          case 'Return': throw new ReturnSignal(node.value ? evalNode(node.value, env) : null);
+          case 'Break': throw new BreakSignal();
+          case 'Continue': throw new ContinueSignal();
+          case 'Print': {
+            const vals = node.args.map(a => evalNode(a, env));
+            outputLines.push(vals.map(stringify).join(' '));
+            return null;
+          }
+          default:
+            throw new Error(`Unknown node type: ${node.type}`);
+        }
+      }
+
+      function evalBlock(block, env) {
+        let result = null;
+        for (const stmt of block.statements) result = evalNode(stmt, env);
+        return result;
+      }
+
+      function evalBinOp(node, env) {
+        const op = node.op;
+        if (op === 'or') { const left = evalNode(node.left, env); return isTruthy(left) ? left : evalNode(node.right, env); }
+        if (op === 'and') { const left = evalNode(node.left, env); return isTruthy(left) ? evalNode(node.right, env) : left; }
+        const left = evalNode(node.left, env);
+        const right = evalNode(node.right, env);
+        switch (op) {
+          case 'PLUS':
+            if (typeof left === 'string' || typeof right === 'string') return stringify(left) + stringify(right);
+            return left + right;
+          case 'MINUS': return left - right;
+          case 'STAR': return left * right;
+          case 'SLASH': return left / right;
+          case 'PERCENT': return left % right;
+          case 'POW': return Math.pow(left, right);
+          case 'EQEQ': return left === right;
+          case 'NEQ': return left !== right;
+          case 'LT': return left < right;
+          case 'GT': return left > right;
+          case 'LTE': return left <= right;
+          case 'GTE': return left >= right;
+          case 'RANGE': {
+            const a = Math.trunc(Number(left)), b = Math.trunc(Number(right));
+            const out = []; const step = a <= b ? 1 : -1;
+            for (let i=a; step>0 ? i<=b : i>=b; i+=step) out.push(i);
+            return out;
+          }
+          default: throw new Error(`Unknown operator ${op}`);
+        }
+      }
+
+      function evalUnary(node, env) {
+        const v = evalNode(node.expr, env);
+        if (node.op === '-') return -v;
+        if (node.op === '+') return +v;
+        if (node.op === 'not') return !isTruthy(v);
+        throw new Error(`Unknown unary operator ${node.op}`);
+      }
+
+      function callFn(fn, args) {
+        if (fn && fn.__novaFn) {
+          if (args.length !== fn.params.length) throw new Error(`${fn.name}() expects ${fn.params.length} args, got ${args.length}`);
+          const local = new Env(fn.closure);
+          for (let i=0;i<fn.params.length;i++) local.define(fn.params[i], args[i]);
+          try { evalBlock(fn.body, local); }
+          catch (e) { if (e instanceof ReturnSignal) return e.value; throw e; }
+          return null;
+        }
+        if (fn && fn.__builtin) return fn.impl(...args);
+        if (typeof fn === 'function') return fn(...args);
+        throw new Error(`'${stringify(fn)}' is not callable`);
+      }
+
+      return {
+        run(source) {
+          AUTOCORRECT.notes = [];
+          const tokens = lex(source);
+          const ast = parse(tokens);
+          const result = evalBlock(ast, global);
+          return { result, notes: AUTOCORRECT.notes.slice() };
+        }
+      };
+    }
+
+    function builtin(name, impl) { return {__builtin:true, name, impl}; }
+
+    function installBuiltins(env, outputLines) {
+      // constants
+      env.define('pi', Math.PI); env.define('PI', Math.PI);
+      env.define('e', Math.E); env.define('E', Math.E);
+      env.define('tau', Math.PI*2); env.define('inf', Infinity);
+
+      const B = (name, fn) => env.define(name, builtin(name, fn));
+      B('abs', (x)=>Math.abs(num(x)));
+      B('sqrt', (x)=>Math.sqrt(num(x)));
+      B('cbrt', (x)=>Math.cbrt(num(x)));
+      B('sin', (x)=>Math.sin(num(x)));
+      B('cos', (x)=>Math.cos(num(x)));
+      B('tan', (x)=>Math.tan(num(x)));
+      B('asin', (x)=>Math.asin(num(x)));
+      B('acos', (x)=>Math.acos(num(x)));
+      B('atan', (x)=>Math.atan(num(x)));
+      B('atan2', (y,x)=>Math.atan2(num(y),num(x)));
+      B('sinh', (x)=>Math.sinh(num(x)));
+      B('cosh', (x)=>Math.cosh(num(x)));
+      B('tanh', (x)=>Math.tanh(num(x)));
+      B('ln', (x)=>Math.log(num(x)));
+      B('log2', (x)=>Math.log2(num(x)));
+      B('log10', (x)=>Math.log10(num(x)));
+      B('log', (x, base=10)=>Math.log(num(x))/Math.log(num(base)));
+      B('exp', (x)=>Math.exp(num(x)));
+      B('floor', (x)=>Math.floor(num(x)));
+      B('ceil', (x)=>Math.ceil(num(x)));
+      B('round', (x,n=0)=>{ const p=Math.pow(10,Math.trunc(n)); return Math.round(num(x)*p)/p; });
+      B('trunc', (x)=>Math.trunc(num(x)));
+      B('degrees', (x)=>num(x)*180/Math.PI);
+      B('radians', (x)=>num(x)*Math.PI/180);
+      B('sign', (x)=>Math.sign(num(x)));
+      B('pow', (a,b)=>Math.pow(num(a),num(b)));
+      B('min', (...args)=>Math.min(...flattenArgs(args)));
+      B('max', (...args)=>Math.max(...flattenArgs(args)));
+      B('sum', (...args)=>flattenArgs(args).reduce((a,b)=>a+b,0));
+      B('len', (x)=> (x==null ? 0 : (Array.isArray(x)||typeof x==='string' ? x.length : Object.keys(x).length)));
+      B('type', (x)=> Array.isArray(x)?'list':(x===null?'null':typeof x==='object'?(x.__novaFn?'function':'map'):typeof x));
+      B('str', (x)=>stringify(x));
+      B('num', (x)=>Number(x));
+      B('bool', (x)=>isTruthy(x));
+      B('push', (xs,v)=>{ if(!Array.isArray(xs)) throw new Error('push expects a list'); xs.push(v); return xs; });
+      B('pop', (xs)=>{ if(!Array.isArray(xs)) throw new Error('pop expects a list'); return xs.pop(); });
+      B('range', (...a)=>{ const args=a.map(x=>Math.trunc(Number(x))); let start=0,end=0,step=1; if(args.length===1){end=args[0];} else if(args.length===2){start=args[0];end=args[1];} else {start=args[0];end=args[1];step=args[2]||1;} const out=[]; if(step===0) throw new Error('range step cannot be 0'); if(step>0){for(let i=start;i<end;i+=step) out.push(i);} else {for(let i=start;i>end;i+=step) out.push(i);} return out; });
+      B('map', (fn,xs)=>{ if(!Array.isArray(xs)) throw new Error('map expects a list'); return xs.map(x=>callBuiltinFn(fn,x)); });
+      B('filter', (fn,xs)=>{ if(!Array.isArray(xs)) throw new Error('filter expects a list'); return xs.filter(x=>isTruthy(callBuiltinFn(fn,x))); });
+      B('join', (xs,sep='')=>{ if(!Array.isArray(xs)) throw new Error('join expects a list'); return xs.map(stringify).join(String(sep)); });
+      B('split', (s,sep=null)=> String(s).split(sep===null?undefined:String(sep)));
+      B('keys', (obj)=> Object.keys(obj||{}));
+      B('values', (obj)=> Object.values(obj||{}));
+      B('print', (...args)=>{ outputLines.push(args.map(stringify).join(' ')); return null; });
+
+      // math helpers
+      B('factorial', (n)=>{ n=Math.trunc(num(n)); if(n<0) throw new Error('factorial of negative'); let r=1; for(let i=2;i<=n;i++) r*=i; return r; });
+      B('gcd', (a,b)=>{ a=Math.abs(Math.trunc(num(a))); b=Math.abs(Math.trunc(num(b))); while(b){[a,b]=[b,a%b];} return a; });
+      B('lcm', (a,b)=>{ a=Math.trunc(num(a)); b=Math.trunc(num(b)); if(a===0||b===0) return 0; const g=(x,y)=>{x=Math.abs(x);y=Math.abs(y);while(y){[x,y]=[y,x%y];}return x;}; return Math.abs(a*b)/g(a,b); });
+      B('nCr', (n,r)=>{ n=Math.trunc(num(n)); r=Math.trunc(num(r)); if(r<0||r>n) return 0; r=Math.min(r,n-r); let res=1; for(let i=1;i<=r;i++) res=res*(n-r+i)/i; return Math.round(res); });
+      B('nPr', (n,r)=>{ n=Math.trunc(num(n)); r=Math.trunc(num(r)); if(r<0||r>n) return 0; let res=1; for(let i=0;i<r;i++) res*= (n-i); return res; });
+      B('mean', (...args)=>{ const xs=flattenArgs(args); if(!xs.length) throw new Error('mean() needs at least one value'); return xs.reduce((a,b)=>a+b,0)/xs.length; });
+      B('average', (...args)=>{ const xs=flattenArgs(args); if(!xs.length) throw new Error('average() needs at least one value'); return xs.reduce((a,b)=>a+b,0)/xs.length; });
+      B('median', (...args)=>{ const xs=flattenArgs(args).sort((a,b)=>a-b); if(!xs.length) throw new Error('median() needs at least one value'); const m=Math.floor(xs.length/2); return xs.length%2?xs[m]:(xs[m-1]+xs[m])/2; });
+      B('variance', (...args)=>{ const xs=flattenArgs(args); if(xs.length<2) return 0; const m=xs.reduce((a,b)=>a+b,0)/xs.length; return xs.reduce((s,x)=>s+(x-m)*(x-m),0)/(xs.length-1); });
+      B('stddev', (...args)=>{ const xs=flattenArgs(args); if(xs.length<2) return 0; const m=xs.reduce((a,b)=>a+b,0)/xs.length; const v=xs.reduce((s,x)=>s+(x-m)*(x-m),0)/(xs.length-1); return Math.sqrt(v); });
+      B('hypot', (a,b)=>Math.hypot(num(a),num(b)));
+      B('distance', (x1,y1,x2,y2)=>Math.hypot(num(x2)-num(x1), num(y2)-num(y1)));
+      B('quadratic', (a,b,c)=>{ a=num(a); b=num(b); c=num(c); if(a===0){ if(b===0) return null; return [cleanNum(-c/b)]; } const disc=b*b-4*a*c; if(disc>0){ return [cleanNum((-b+Math.sqrt(disc))/(2*a)), cleanNum((-b-Math.sqrt(disc))/(2*a))]; } if(disc===0){ return [cleanNum(-b/(2*a))]; } const real=-b/(2*a), imag=Math.sqrt(-disc)/(2*a); return [stringify(cleanNum(real))+" + "+stringify(cleanNum(imag))+"i", stringify(cleanNum(real))+" - "+stringify(cleanNum(imag))+"i"]; });
+      B('slope', (x1,y1,x2,y2)=> (num(y2)-num(y1))/(num(x2)-num(x1)));
+      B('area_circle', (r)=> Math.PI*num(r)*num(r));
+      B('area_rect', (w,h)=> num(w)*num(h));
+      B('area_triangle', (b,h)=> 0.5*num(b)*num(h));
+      B('perimeter_rect', (w,h)=> 2*(num(w)+num(h)));
+      B('circumference', (r)=> 2*Math.PI*num(r));
+      B('pythag', (a,b)=> Math.hypot(num(a),num(b)));
+      B('percent', (part,whole)=> (num(part)/num(whole))*100);
+      B('clamp', (x,lo,hi)=> Math.max(num(lo), Math.min(num(hi), num(x))));
+
+      // college / nvars
+      B('calc', (expr, varsMap={})=> calcExpr(expr, varsMap));
+      B('solve', (equation, variable='x', guess=1, lo=-1000, hi=1000, varsMap=null)=> solveEquation(equation, variable, guess, lo, hi, varsMap));
+      B('solve_system', (equations, varsList, guesses=null)=> solveSystem(equations, varsList, guesses));
+      B('derivative', (expr, variable='x', at=0, h=1e-5)=> derivative(expr, variable, at, h));
+      B('integral', (expr, variable='x', a=0, b=1, n=1000)=> integral(expr, variable, a, b, n));
+      B('linspace', (start,stop,n=10)=> linspace(num(start), num(stop), Math.trunc(num(n))));
+
+      // helper for map/filter when function is a Nova function - we need access to callFn; handled by closure below
+      function callBuiltinFn(fn, arg) {
+        // This will be replaced by interpreter hook; fallback for builtin functions
+        if (fn && fn.__builtin) return fn.impl(arg);
+        if (typeof fn === 'function') return fn(arg);
+        throw new Error('map/filter expects a function');
+      }
+      // expose so evaluator can patch
+      env.__callBuiltinFn = callBuiltinFn;
+    }
+
+    // ---------- UI wiring ----------
+    const editor = document.getElementById('editor');
+    const outputEl = document.getElementById('output');
+    const runBtn = document.getElementById('runBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusEl = document.getElementById('status');
+    const exampleSelect = document.getElementById('exampleSelect');
+    const acStatus = document.getElementById('acStatus');
+
+    const EXAMPLES = {
+      welcome: `# Welcome to NovaLang!
+# A simple language for general coding + math (1st grade to college).
+# Press "Preview / Run" to execute.
+
+name = "NovaLang"
+print("Hello from", name)
+
+x = 10
+y = 3
+print("x + y =", x + y)
+print("x^2 + y^2 =", x^2 + y^2)
+
+# solve an equation
+answer = solve("2*x + 7 = 19", "x")
+print("solve 2*x + 7 = 19 -> x =", answer)
+
+# autocorrect demo (typos fixed automatically)
+prnt("autocorrect works: sqt(81) =", sqt(81))`,
+
+      basics: `# NovaLang basics
+print("=== Basics ===")
+
+# variables
+x = 10
+name = "Nova"
+print("name:", name)
+print("x =", x)
+
+# arithmetic
+print("7+5 =", 7+5)
+print("20-8 =", 20-8)
+print("6*4 =", 6*4)
+print("15/3 =", 15/3)
+print("2^8 =", 2^8)
+
+# function
+fn add(a, b) {
+  return a + b
+}
+print("add(3,4) =", add(3,4))
+
+# if / else
+score = 87
+if score >= 90 {
+  print("grade: A")
+} else {
+  if score >= 80 {
+    print("grade: B")
+  } else {
+    print("grade: C or below")
+  }
+}
+
+# for loop
+total = 0
+for i in 1..10 {
+  total = total + i
+}
+print("sum 1..10 =", total)
+
+# while loop
+n = 5
+fact = 1
+while n > 0 {
+  fact = fact * n
+  n = n - 1
+}
+print("5! =", fact)
+
+# list and map
+nums = [1, 2, 3, 4, 5]
+print("nums:", nums)
+print("sum(nums):", sum(nums))
+person = {name: "Ada", age: 20}
+print("person name:", person["name"])`,
+
+      math: `# Math: 1st grade to algebra
+print("=== Math ===")
+
+# basic arithmetic
+print("2 + 3 =", 2 + 3)
+print("10 - 4 =", 10 - 4)
+print("6 * 7 =", 6 * 7)
+print("20 / 5 =", 20 / 5)
+print("17 % 5 =", 17 % 5)
+print("2^10 =", 2^10)
+
+# order of operations
+print("2 + 3 * 4 =", 2 + 3 * 4)
+print("(2 + 3) * 4 =", (2 + 3) * 4)
+
+# percent and geometry
+print("percent 45 out of 200 =", percent(45, 200), "%")
+print("area_circle(5) =", area_circle(5))
+print("circumference(5) =", circumference(5))
+print("area_rect(8,3) =", area_rect(8,3))
+print("pythag(3,4) =", pythag(3,4))
+
+# algebra
+print("solve 2*x + 7 = 19 ->", solve("2*x + 7 = 19", "x"))
+print("solve x^2 - 5*x + 6 = 0 ->", solve("x^2 - 5*x + 6 = 0", "x"))
+print("quadratic(1,-5,6) ->", quadratic(1,-5,6))
+
+# trig / logs
+print("sin(pi/2) =", sin(pi/2))
+print("cos(0) =", cos(0))
+print("log10(1000) =", log10(1000))
+print("sqrt(81) =", sqrt(81))
+
+# stats
+data = [10, 20, 30, 40, 50]
+print("mean =", mean(data))
+print("median =", median(data))
+print("stddev =", stddev(data))`,
+
+      college: `# College math: nvars, calculus, systems
+print("=== College Math ===")
+
+# nvars: evaluate with multiple variables
+print("a^2 + b^2, a=3,b=4 ->", calc("a^2 + b^2", {a: 3, b: 4}))
+print("3*x + 2*y - z ->", calc("3*x + 2*y - z", {x: 2, y: 5, z: 1}))
+print("compound interest P*(1+r)^t ->", calc("P*(1+r)^t", {P: 1000, r: 0.05, t: 10}))
+
+# solve with known vars (nvars)
+print("2*x + y = 10, y=2 -> x =", solve("2*x + y = 10", "x", 1, -1000, 1000, {y: 2}))
+
+# system of equations
+sys2 = solve_system(["2*x + y = 10", "x - y = 1"], ["x", "y"])
+print("2-var system ->", sys2)
+
+sys3 = solve_system(["x + y + z = 6", "2*x - y + z = 3", "x + 2*y - z = 2"], ["x", "y", "z"])
+print("3-var system ->", sys3)
+
+# derivatives
+print("d/dx x^2 at x=5 =", derivative("x^2", "x", 5))
+print("d/dx sin(x) at x=0 =", derivative("sin(x)", "x", 0))
+
+# integrals
+print("integral x^2 from 0 to 3 =", integral("x^2", "x", 0, 3))
+print("integral sin(x) from 0 to pi =", integral("sin(x)", "x", 0, pi))`,
+
+      autocorrect: `# Autocorrect demo
+# NovaLang auto-fixes close typos in keywords and names.
+
+# keyword typo: "prnt" is corrected to print
+prnt("Hello! prnt was autocorrected to print")
+
+# name typo: "sqt" is corrected to sqrt
+answer = sqt(144)
+print("sqt(144) ->", answer)
+
+# another name typo: "sine" style? try "sqrrt" / "pwo"
+print("abz(-9) would fail, but abs(-9) =", abs(-9))
+
+# math still works normally
+x = 25
+print("sqrt(x) =", sqrt(x))
+print("solve 3*x + 2 = 11 ->", solve("3*x + 2 = 11", "x"))`,
+
+      full: `# All-in-one NovaLang demo
+print("=== NovaLang Full Demo ===")
+
+# 1) Basics
+name = "Student"
+print("Hello,", name)
+print("2 + 3 * 4 =", 2 + 3 * 4)
+
+# 2) Function
+fn circle_area(r) {
+  return pi * r^2
+}
+print("circle_area(5) =", circle_area(5))
+
+# 3) Loop
+total = 0
+for i in 1..5 { total = total + i }
+print("sum 1..5 =", total)
+
+# 4) Algebra
+print("solve 2*x + 7 = 19 ->", solve("2*x + 7 = 19", "x"))
+print("quadratic(1,-3,2) ->", quadratic(1,-3,2))
+
+# 5) N-vars
+print("calc a^2+b^2 (a=3,b=4) ->", calc("a^2 + b^2", {a: 3, b: 4}))
+
+# 6) System
+print("system ->", solve_system(["x + y = 5", "x - y = 1"], ["x", "y"]))
+
+# 7) Calculus
+print("derivative x^2 at 3 ->", derivative("x^2", "x", 3))
+print("integral x from 0 to 10 ->", integral("x", "x", 0, 10))
+
+# 8) Stats
+print("mean([2,4,6,8]) ->", mean([2,4,6,8]))
+
+# 9) Autocorrect
+prnt("Autocorrected print + sqt(49) =", sqt(49))`
+    };
+
+    const LESSONS = [
+      {
+        id: 'intro',
+        title: '1. What is NovaLang?',
+        desc: 'Overview of the language and this coding browser.',
+        content: `
+          <h3>Welcome to NovaLang</h3>
+          <p>NovaLang is a small, easy programming language you can run right in this browser. It is designed for:</p>
+          <ul>
+            <li><strong>General coding</strong> (variables, functions, loops, logic)</li>
+            <li><strong>Math</strong> from 1st grade to college-level problems</li>
+            <li><strong>N-variables</strong> (calculate and solve with many unknowns/variables)</li>
+            <li><strong>Autocorrect</strong> (fixes common typos in names/keywords)</li>
+          </ul>
+          <p>Use the editor in the middle, then press <code>Preview / Run</code> to see output in the Preview panel.</p>
+        `
+      },
+      {
+        id: 'basics',
+        title: '2. Basics (values & variables)',
+        desc: 'Numbers, strings, variables, printing.',
+        content: `
+          <h3>Basics</h3>
+          <p><strong>Print:</strong> <code>print("Hello", 123)</code></p>
+          <p><strong>Variables:</strong></p>
+          <pre>x = 10
+name = "Ada"
+is_ok = true
+nothing = null</pre>
+          <p>You can use <code>let x = 10</code> too. NovaLang supports numbers, strings, booleans, lists, and maps.</p>
+        `
+      },
+      {
+        id: 'math1',
+        title: '3. Math: 1st grade to algebra',
+        desc: 'Arithmetic, order of operations, powers, percent.',
+        content: `
+          <h3>Everyday Math</h3>
+          <ul>
+            <li>Add/Subtract/Multiply/Divide: <code>2 + 3</code>, <code>10 - 4</code>, <code>6 * 7</code>, <code>20 / 5</code></li>
+            <li>Remainder: <code>17 % 5</code></li>
+            <li>Power: <code>2 ^ 8</code></li>
+            <li>Parentheses: <code>(2 + 3) * 4</code></li>
+            <li>Percent: <code>percent(45, 200)</code></li>
+          </ul>
+          <pre>print(2 + 3 * 4)
+print((2 + 3) * 4)
+print(2^10)
+print(percent(45, 200))</pre>
+        `
+      },
+      {
+        id: 'logic',
+        title: '4. Logic, if/else, loops',
+        desc: 'Conditions, comparisons, while/for.',
+        content: `
+          <h3>Control Flow</h3>
+          <p>Comparisons: <code>== != &lt; &gt; &lt;= &gt;=</code>. Logic: <code>and or not</code>.</p>
+          <pre>if score >= 90 {
+  print("A")
+} else {
+  print("Keep going")
+}
+
+for i in 1..5 { print(i) }
+
+n = 3
+while n > 0 { print(n)  n = n - 1 }</pre>
+        `
+      },
+      {
+        id: 'functions',
+        title: '5. Functions',
+        desc: 'Create reusable code.',
+        content: `
+          <h3>Functions</h3>
+          <p>Define with <code>fn</code> and return a value.</p>
+          <pre>fn add(a, b) {
+  return a + b
+}
+
+print(add(2, 3))
+
+fn hyp(a, b) {
+  return sqrt(a^2 + b^2)
+}
+print(hyp(3,4))</pre>
+        `
+      },
+      {
+        id: 'collections',
+        title: '6. Lists & maps',
+        desc: 'Store multiple values.',
+        content: `
+          <h3>Lists & Maps</h3>
+          <pre>nums = [1, 2, 3, 4]
+print(nums[0])
+print(sum(nums))
+print(mean(nums))
+
+person = {name: "Ada", age: 20}
+print(person["name"])</pre>
+          <p>Useful helpers: <code>len</code>, <code>sum</code>, <code>min</code>, <code>max</code>, <code>push</code>, <code>pop</code>, <code>range</code>.</p>
+        `
+      },
+      {
+        id: 'math2',
+        title: '7. Geometry, trig, stats',
+        desc: 'Common math built-ins.',
+        content: `
+          <h3>Built-in Math</h3>
+          <ul>
+            <li>Roots/powers: <code>sqrt</code>, <code>cbrt</code>, <code>pow</code>, <code>abs</code></li>
+            <li>Trig: <code>sin cos tan asin acos atan</code> (radians), <code>pi</code></li>
+            <li>Logs: <code>ln</code>, <code>log10</code>, <code>log(x, base)</code>, <code>exp</code></li>
+            <li>Geometry: <code>area_circle(r)</code>, <code>area_rect(w,h)</code>, <code>pythag(a,b)</code>, <code>distance(x1,y1,x2,y2)</code></li>
+            <li>Stats: <code>mean</code>, <code>median</code>, <code>stddev</code>, <code>variance</code></li>
+            <li>Combinatorics: <code>factorial</code>, <code>nCr</code>, <code>nPr</code>, <code>gcd</code>, <code>lcm</code></li>
+          </ul>
+          <pre>print(sin(pi/2))
+print(mean([10,20,30,40]))
+print(factorial(6))
+print(nCr(10,3))</pre>
+        `
+      },
+      {
+        id: 'nvars',
+        title: '8. N-variables & equations',
+        desc: 'calc(), solve(), solve_system().',
+        content: `
+          <h3>N-Vars and Solving</h3>
+          <p><strong>Evaluate with many variables:</strong></p>
+          <pre>print(calc("a^2 + b^2", {a: 3, b: 4}))
+print(calc("3*x + 2*y - z", {x: 2, y: 5, z: 1}))</pre>
+          <p><strong>Solve for an unknown:</strong></p>
+          <pre>print(solve("2*x + 7 = 19", "x"))
+print(solve("x^2 - 5*x + 6 = 0", "x"))</pre>
+          <p><strong>Solve with known variables:</strong></p>
+          <pre>print(solve("2*x + y = 10", "x", 1, -1000, 1000, {y: 2}))</pre>
+          <p><strong>Solve systems (nvars):</strong></p>
+          <pre>print(solve_system(["2*x + y = 10", "x - y = 1"], ["x", "y"]))</pre>
+        `
+      },
+      {
+        id: 'calculus',
+        title: '9. College calculus tools',
+        desc: 'Derivatives and integrals (numeric).',
+        content: `
+          <h3>Calculus (Numeric)</h3>
+          <p>NovaLang can compute numeric derivatives and definite integrals.</p>
+          <pre># derivative of x^2 at x=5
+print(derivative("x^2", "x", 5))
+
+# derivative of sin(x) at 0
+print(derivative("sin(x)", "x", 0))
+
+# definite integral of x^2 from 0 to 3
+print(integral("x^2", "x", 0, 3))
+
+# integral of sin(x) from 0 to pi
+print(integral("sin(x)", "x", 0, pi))</pre>
+        `
+      },
+      {
+        id: 'autocorrect',
+        title: '10. Autocorrect system',
+        desc: 'How typo correction works.',
+        content: `
+          <h3>Autocorrect</h3>
+          <p>NovaLang includes an autocorrect system for common mistakes:</p>
+          <ul>
+            <li><strong>Keyword typos</strong> (like <code>prnt</code> -> <code>print</code>, <code>whlie</code> -> <code>while</code>) are corrected when close.</li>
+            <li><strong>Name typos</strong> (like <code>sqt(144)</code> -> <code>sqrt(144)</code>) are corrected when a close known name exists.</li>
+          </ul>
+          <p>When it fixes something, it shows a note in the preview output.</p>
+          <pre>prnt("Hello")
+print(sqt(144))</pre>
+          <p>This makes the language easier to learn and more forgiving.</p>
+        `
+      },
+      {
+        id: 'practice',
+        title: '11. Practice challenges',
+        desc: 'Try these on your own.',
+        content: `
+          <h3>Practice</h3>
+          <ul>
+            <li>Compute the area of a circle with radius 7.</li>
+            <li>Solve <code>5*x - 3 = 22</code>.</li>
+            <li>Use <code>calc</code> for <code>a^2 + b^2 + c^2</code> with your own numbers.</li>
+            <li>Solve a 2-variable system: <code>x + y = 12</code>, <code>x - y = 4</code>.</li>
+            <li>Find the derivative of <code>x^3</code> at <code>x = 2</code>.</li>
+            <li>Compute the integral of <code>x^2</code> from 0 to 1.</li>
+          </ul>
+          <p>Tip: load an example from the dropdown, then modify it.</p>
+        `
+      }
+    ];
+
+    function renderLessons() {
+      const list = document.getElementById('lessonList');
+      const content = document.getElementById('lessonContent');
+      list.innerHTML = '';
+      LESSONS.forEach((lesson, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'lesson-item' + (idx === 0 ? ' active' : '');
+        btn.innerHTML = `<span class="lesson-title">${lesson.title}</span><span class="lesson-desc">${lesson.desc}</span>`;
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.lesson-item').forEach(el => el.classList.remove('active'));
+          btn.classList.add('active');
+          content.innerHTML = lesson.content;
+        });
+        list.appendChild(btn);
+      });
+      content.innerHTML = LESSONS[0].content;
+    }
+
+    function runCode() {
+      const source = editor.value;
+      outputEl.textContent = '';
+      statusEl.textContent = 'Running...';
+      statusEl.className = 'status';
+      const outputLines = [];
+
+      try {
+        const interp = makeInterpreter(outputLines);
+        // patch map/filter to call Nova functions
+        const mapFn = interpRunHelpers.callWithInterp;
+
+        const result = interp.run(source);
+        // collect notes
+        const notes = (result.notes || []);
+        let out = '';
+        if (notes.length) {
+          out += notes.map(n => '⚠ ' + n).join('\n') + '\n';
+          if (outputLines.length) out += '------------------------------\n';
+        }
+        if (outputLines.length) out += outputLines.join('\n');
+        // if no print output but expression result exists, show it
+        if (!outputLines.length && result.result !== null && result.result !== undefined) {
+          // don't show function definitions as "result" noise
+          if (!(result.result && result.result.__novaFn)) {
+            out += (out ? '\n' : '') + '=> ' + stringify(result.result);
+          }
+        }
+        if (!out) out = '(No output. Use print(...) to show results.)';
+        outputEl.textContent = out;
+        statusEl.textContent = 'Preview updated';
+        statusEl.className = 'status ok';
+      } catch (e) {
+        let out = '';
+        // show any autocorrect notes captured before error
+        if (AUTOCORRECT.notes && AUTOCORRECT.notes.length) {
+          out += AUTOCORRECT.notes.map(n => '⚠ ' + n).join('\n') + '\n------------------------------\n';
+        }
+        if (outputLines.length) out += outputLines.join('\n') + '\n';
+        out += '❌ Error: ' + (e && e.message ? e.message : String(e));
+        outputEl.textContent = out;
+        statusEl.textContent = 'Error';
+        statusEl.className = 'status err';
+      }
+    }
+
+    // Fix: make map/filter work with Nova functions by recreating interpreter factory
+    // We'll override makeInterpreter to wire callFn into map/filter.
+    const _origMakeInterpreter = makeInterpreter;
+    // Rebuild makeInterpreter properly
+    function makeInterpreterFixed(outputLines) {
+      const global = new Env(null);
+      // We'll install builtins after we have callFn, so do a two-step.
+      // Temporarily create with a placeholder.
+      let callFnRef = null;
+      installBuiltins(global, outputLines, (fn, arg) => {
+        if (callFnRef) return callFnRef(fn, [arg]);
+        if (fn && fn.__builtin) return fn.impl(arg);
+        if (typeof fn === 'function') return fn(arg);
+        throw new Error('map/filter expects a function');
+      });
+
+      function evalNode(node, env) {
+        switch (node.type) {
+          case 'Number': return node.value;
+          case 'String': return node.value;
+          case 'Bool': return node.value;
+          case 'Null': return null;
+          case 'Var': return env.get(node.name);
+          case 'Assign': { const v = evalNode(node.value, env); env.set(node.name, v, !!node.declare); return v; }
+          case 'BinOp': return evalBinOp(node, env);
+          case 'Unary': return evalUnary(node, env);
+          case 'List': return node.items.map(n => evalNode(n, env));
+          case 'Dict': {
+            const obj = {};
+            for (const p of node.pairs) { obj[String(evalNode(p.key, env))] = evalNode(p.value, env); }
+            return obj;
+          }
+          case 'Index': {
+            const target = evalNode(node.target, env);
+            const idx = evalNode(node.index, env);
+            if (Array.isArray(target) || typeof target === 'string') return target[Math.trunc(Number(idx))];
+            if (target && typeof target === 'object') return target[String(idx)];
+            throw new Error(`Cannot index ${typeof target}`);
+          }
+          case 'Call': {
+            const fn = evalNode(node.func, env);
+            const args = node.args.map(a => evalNode(a, env));
+            return callFn(fn, args);
+          }
+          case 'Block': return evalBlock(node, new Env(env));
+          case 'If': {
+            if (isTruthy(evalNode(node.cond, env))) return evalBlock(node.thenBlock, new Env(env));
+            if (node.elseBlock) return evalBlock(node.elseBlock, new Env(env));
+            return null;
+          }
+          case 'While': {
+            let res = null;
+            while (isTruthy(evalNode(node.cond, env))) {
+              try { res = evalBlock(node.body, new Env(env)); }
+              catch (e) { if (e instanceof BreakSignal) break; if (e instanceof ContinueSignal) continue; throw e; }
+            }
+            return res;
+          }
+          case 'For': {
+            const it = evalNode(node.iterable, env);
+            let res = null;
+            if (!Array.isArray(it) && typeof it !== 'string') throw new Error('for loop expects a list/range/string');
+            for (const item of (typeof it === 'string' ? it.split('') : it)) {
+              const loopEnv = new Env(env);
+              loopEnv.define(node.var, item);
+              try { res = evalBlock(node.body, loopEnv); }
+              catch (e) { if (e instanceof BreakSignal) break; if (e instanceof ContinueSignal) continue; throw e; }
+            }
+            return res;
+          }
+          case 'FnDef': {
+            const fn = {__novaFn:true, name:node.name, params:node.params, body:node.body, closure:env};
+            env.define(node.name, fn); return fn;
+          }
+          case 'Return': throw new ReturnSignal(node.value ? evalNode(node.value, env) : null);
+          case 'Break': throw new BreakSignal();
+          case 'Continue': throw new ContinueSignal();
+          case 'Print': {
+            const vals = node.args.map(a => evalNode(a, env));
+            outputLines.push(vals.map(stringify).join(' '));
+            return null;
+          }
+          default: throw new Error(`Unknown node type: ${node.type}`);
+        }
+      }
+      function evalBlock(block, env) { let result = null; for (const stmt of block.statements) result = evalNode(stmt, env); return result; }
+      function evalBinOp(node, env) {
+        const op = node.op;
+        if (op === 'or') { const left = evalNode(node.left, env); return isTruthy(left) ? left : evalNode(node.right, env); }
+        if (op === 'and') { const left = evalNode(node.left, env); return isTruthy(left) ? evalNode(node.right, env) : left; }
+        const left = evalNode(node.left, env); const right = evalNode(node.right, env);
+        switch (op) {
+          case 'PLUS': return (typeof left === 'string' || typeof right === 'string') ? stringify(left) + stringify(right) : left + right;
+          case 'MINUS': return left - right;
+          case 'STAR': return left * right;
+          case 'SLASH': return left / right;
+          case 'PERCENT': return left % right;
+          case 'POW': return Math.pow(left, right);
+          case 'EQEQ': return left === right;
+          case 'NEQ': return left !== right;
+          case 'LT': return left < right;
+          case 'GT': return left > right;
+          case 'LTE': return left <= right;
+          case 'GTE': return left >= right;
+          case 'RANGE': { const a=Math.trunc(Number(left)), b=Math.trunc(Number(right)); const out=[]; const step=a<=b?1:-1; for(let i=a; step>0?i<=b:i>=b; i+=step) out.push(i); return out; }
+          default: throw new Error(`Unknown operator ${op}`);
+        }
+      }
+      function evalUnary(node, env) { const v = evalNode(node.expr, env); if (node.op==='-') return -v; if (node.op==='+') return +v; if (node.op==='not') return !isTruthy(v); throw new Error(`Unknown unary op ${node.op}`); }
+      function callFn(fn, args) {
+        if (fn && fn.__novaFn) {
+          if (args.length !== fn.params.length) throw new Error(`${fn.name}() expects ${fn.params.length} args, got ${args.length}`);
+          const local = new Env(fn.closure);
+          for (let i=0;i<fn.params.length;i++) local.define(fn.params[i], args[i]);
+          try { evalBlock(fn.body, local); } catch (e) { if (e instanceof ReturnSignal) return e.value; throw e; }
+          return null;
+        }
+        if (fn && fn.__builtin) return fn.impl(...args);
+        if (typeof fn === 'function') return fn(...args);
+        throw new Error(`'${stringify(fn)}' is not callable`);
+      }
+      callFnRef = callFn;
+
+      return {
+        run(source) {
+          AUTOCORRECT.notes = [];
+          const tokens = lex(source);
+          const ast = parse(tokens);
+          const result = evalBlock(ast, global);
+          return { result, notes: AUTOCORRECT.notes.slice() };
+        }
+      };
+    }
+
+    // Replace makeInterpreter reference used by runCode
+    // (runCode uses makeInterpreter; we'll alias)
+    makeInterpreter = makeInterpreterFixed;
+
+    // We also need to fix installBuiltins to accept a caller for map/filter
+    const _origInstallBuiltins = installBuiltins;
+    installBuiltins = function(env, outputLines, callOne) {
+      // call original but then patch map/filter
+      _origInstallBuiltins(env, outputLines);
+      // patch map/filter
+      env.define('map', builtin('map', (fn,xs)=>{ if(!Array.isArray(xs)) throw new Error('map expects a list'); return xs.map(x=>callOne(fn,x)); }));
+      env.define('filter', builtin('filter', (fn,xs)=>{ if(!Array.isArray(xs)) throw new Error('filter expects a list'); return xs.filter(x=>isTruthy(callOne(fn,x))); }));
+    };
+
+    // dummy to avoid reference error
+    const interpRunHelpers = { callWithInterp: null };
+
+    // Wire up UI
+    renderLessons();
+    editor.value = EXAMPLES.welcome;
+    runBtn.addEventListener('click', runCode);
+    clearBtn.addEventListener('click', () => { outputEl.textContent = ''; statusEl.textContent = 'Cleared'; statusEl.className='status'; });
+    exampleSelect.addEventListener('change', () => {
+      const v = exampleSelect.value;
+      if (EXAMPLES[v]) { editor.value = EXAMPLES[v]; outputEl.textContent = 'Example loaded. Press "Preview / Run" to see output.'; statusEl.textContent = 'Example loaded'; }
+    });
+
+    editor.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runCode(); }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const start = editor.selectionStart; const end = editor.selectionEnd;
+        editor.value = editor.value.substring(0, start) + '  ' + editor.value.substring(end);
+        editor.selectionStart = editor.selectionEnd = start + 2;
+      }
+    });
+
+    // Auto-run welcome
+    runCode();
+  })();
+  </script>
+</body>
+</html>

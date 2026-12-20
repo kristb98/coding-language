@@ -1,0 +1,68 @@
+# NovaLang basics
+
+print("=== NovaLang Basics ===")
+
+# variables
+x = 10
+name = "Nova"
+print("name:", name)
+print("x =", x)
+
+# arithmetic (1st grade -> algebra)
+a = 7 + 5
+b = 20 - 8
+c = 6 * 4
+d = 15 / 3
+p = 2 ^ 8
+print("add:", a, "sub:", b, "mul:", c, "div:", d, "pow:", p)
+
+# function
+fn greet(person) {
+  return "Hello, " + person + "!"
+}
+print(greet("world"))
+
+fn add(a, b) {
+  return a + b
+}
+print("add(3,4) =", add(3, 4))
+
+# conditionals
+score = 87
+if score >= 90 {
+  print("grade: A")
+} else {
+  if score >= 80 {
+    print("grade: B")
+  } else {
+    print("grade: C or below")
+  }
+}
+
+# loop
+total = 0
+for i in 1..10 {
+  total = total + i
+}
+print("sum 1..10 =", total)
+
+# while loop
+n = 5
+fact = 1
+while n > 0 {
+  fact = fact * n
+  n = n - 1
+}
+print("5! (while loop) =", fact)
+
+# list
+nums = [1, 2, 3, 4, 5]
+print("nums:", nums)
+print("len:", len(nums))
+print("sum:", sum(nums))
+print("min/max:", min(nums), max(nums))
+
+# map
+person = {name: "Ada", age: 20}
+print("person:", person)
+print("person name:", person["name"])

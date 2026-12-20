@@ -1,0 +1,56 @@
+# Math examples: 1st grade to college-prep
+
+print("=== Math Examples ===")
+
+# basic arithmetic
+print("2 + 3 =", 2 + 3)
+print("10 - 4 =", 10 - 4)
+print("6 * 7 =", 6 * 7)
+print("20 / 5 =", 20 / 5)
+print("17 % 5 =", 17 % 5)
+print("2^10 =", 2^10)
+
+# order of operations
+print("2 + 3 * 4 =", 2 + 3 * 4)
+print("(2 + 3) * 4 =", (2 + 3) * 4)
+
+# fractions/decimals/percent
+print("percent 45 out of 200 =", percent(45, 200), "%")
+
+# geometry
+r = 5
+print("circle area (r=5) =", area_circle(r))
+print("circumference (r=5) =", circumference(r))
+print("rect area 8x3 =", area_rect(8, 3))
+print("triangle area base=10 height=6 =", area_triangle(10, 6))
+print("pythag(3,4) =", pythag(3, 4))
+print("distance (0,0)-(3,4) =", distance(0,0,3,4))
+
+# algebra
+x = 7
+print("if x=7, 3*x + 2 =", 3*x + 2)
+print("solve 2*x + 7 = 19 -> x =", solve("2*x + 7 = 19", "x"))
+print("solve x^2 - 5*x + 6 = 0 ->", solve("x^2 - 5*x + 6 = 0", "x"))
+print("quadratic(1,-5,6) ->", quadratic(1, -5, 6))
+
+# trig / logs
+print("sin(pi/2) =", sin(pi/2))
+print("cos(0) =", cos(0))
+print("tan(pi/4) =", tan(pi/4))
+print("log10(1000) =", log10(1000))
+print("ln(e) =", ln(e))
+print("sqrt(81) =", sqrt(81))
+print("cbrt(27) =", cbrt(27))
+
+# stats
+data = [10, 20, 30, 40, 50]
+print("data:", data)
+print("mean =", mean(data))
+print("median =", median(data))
+print("stddev =", stddev(data))
+print("variance =", variance(data))
+
+# combinatorics
+print("factorial(6) =", factorial(6))
+print("nCr(10,3) =", nCr(10, 3))
+print("nPr(10,3) =", nPr(10, 3))

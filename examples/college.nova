@@ -1,0 +1,44 @@
+# College-style math examples (nvars, calculus, systems)
+
+print("=== College Math Examples ===")
+
+# Evaluate expressions with multiple variables (nvars)
+print("calc a^2 + b^2 with a=3,b=4 =", calc("a^2 + b^2", {a: 3, b: 4}))
+print("calc 3*x + 2*y - z =", calc("3*x + 2*y - z", {x: 2, y: 5, z: 1}))
+print("calc compound interest P*(1+r)^t =", calc("P*(1+r)^t", {P: 1000, r: 0.05, t: 10}))
+
+# Solve for one unknown
+print("solve 2*x + 7 = 19 ->", solve("2*x + 7 = 19", "x"))
+print("solve x^2 - 4 = 0 ->", solve("x^2 - 4 = 0", "x"))
+
+# Solve with known variables (nvars)
+# 2*x + y = 10, y=2 => 2*x + 2 = 10 => x=4
+print("solve 2*x + y = 10 with y=2 -> x =", solve("2*x + y = 10", "x", 1, -1000, 1000, {y: 2}))
+
+# System of equations (2 variables)
+sys = solve_system(["2*x + y = 10", "x - y = 1"], ["x", "y"])
+print("system {2x+y=10, x-y=1} ->", sys)
+
+# System of equations (3 variables)
+sys3 = solve_system(["x + y + z = 6", "2*x - y + z = 3", "x + 2*y - z = 2"], ["x", "y", "z"])
+print("system 3-vars ->", sys3)
+
+# Derivatives (numeric)
+print("d/dx (x^2) at x=5 =", derivative("x^2", "x", 5))
+print("d/dx (x^3 + 2*x) at x=2 =", derivative("x^3 + 2*x", "x", 2))
+print("d/dx (sin(x)) at x=0 =", derivative("sin(x)", "x", 0))
+
+# Integrals (numeric)
+print("integral of x^2 from 0 to 3 =", integral("x^2", "x", 0, 3))
+print("integral of 2*x from 0 to 5 =", integral("2*x", "x", 0, 5))
+print("integral of sin(x) from 0 to pi =", integral("sin(x)", "x", 0, pi))
+
+# A small function using math
+fn quadratic_formula(a, b, c) {
+  return quadratic(a, b, c)
+}
+print("roots of x^2 - 3x - 4 = 0 ->", quadratic_formula(1, -3, -4))
+
+# Demonstrate autocorrect (these names are slightly misspelled but close)
+# sqt -> sqrt, prnt -> print
+prnt("autocorrect demo: sqt(144) =", sqt(144))

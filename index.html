@@ -1,0 +1,540 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaLang Coding Browser</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#111827;--panel2:#1f2937;--border:#334155;--text:#e5e7eb;--muted:#94a3b8;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#f87171;}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,#0b1220,#111827);color:var(--text)}
+    header{padding:16px 20px;border-bottom:1px solid var(--border);background:rgba(15,23,42,.95);position:sticky;top:0;z-index:5}
+    header h1{margin:0;font-size:24px;color:#fff} header p{margin:6px 0 0;color:var(--muted)}
+    .app{display:grid;grid-template-columns:320px 1fr 1fr;gap:14px;padding:14px}
+    .panel{background:rgba(17,24,39,.96);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-height:280px}
+    .panel h2{margin:0;padding:12px 14px;font-size:15px;border-bottom:1px solid var(--border);background:rgba(31,41,55,.8);color:#f8fafc}
+    .body{padding:12px}.lessons{max-height:calc(100vh - 120px);overflow:auto}
+    .lesson-item{display:block;width:100%;text-align:left;background:#0f172a;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer}
+    .lesson-item:hover,.lesson-item.active{border-color:var(--accent)} .lesson-item.active{background:#132238}
+    .lesson-title{font-weight:600;display:block}.lesson-desc{font-size:12px;color:var(--muted);margin-top:4px;display:block}
+    .lesson-content{margin-top:12px;padding:12px;background:#0b1220;border:1px solid var(--border);border-radius:8px;line-height:1.5;font-size:14px}
+    .lesson-content h3{margin:0 0 8px;color:#fff;font-size:16px}.lesson-content p,.lesson-content li{color:#dbe4f0}
+    .lesson-content pre{background:#020617;border:1px solid #243244;padding:10px;border-radius:8px;overflow:auto;white-space:pre-wrap;font-size:13px}
+    .lesson-content code,.inline-code{background:#1e293b;padding:1px 5px;border-radius:4px;color:#7dd3fc;font-family:Consolas,monospace}
+    .toolbar{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border);align-items:center;flex-wrap:wrap;background:rgba(31,41,55,.5)}
+    button,select,input{background:#1e293b;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:14px}
+    button,select{cursor:pointer} button:hover,select:hover,input:hover{border-color:var(--accent)}
+    .primary{background:#0ea5e9;color:#062033;border-color:#38bdf8;font-weight:700}.primary:hover{background:#38bdf8}
+    .ghost{background:transparent}.status{margin-left:auto;font-size:12px;color:var(--muted)}
+    #editor{width:100%;min-height:42vh;resize:vertical;border:0;outline:none;padding:14px;background:#020617;color:#e2e8f0;font-family:Consolas,ui-monospace,monospace;font-size:14px;line-height:1.5;tab-size:2}
+    #output{margin:0;min-height:42vh;padding:14px;background:#020617;color:#dbe7f5;overflow:auto;white-space:pre-wrap;font-family:Consolas,ui-monospace,monospace;font-size:14px;line-height:1.5}
+    #output a{color:#7dd3fc}
+    .output-meta{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+    .pill{padding:2px 8px;border-radius:999px;background:#0f172a;border:1px solid var(--border)}
+    .typer-wrap{border-top:1px solid var(--border);background:#0b1220;padding:10px 12px}
+    .typer-label{font-size:12px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+    .typer-row{display:flex;gap:8px} #typerInput{flex:1;min-width:0;background:#020617;color:#e2e8f0;font-family:Consolas,monospace}
+    .script-bar{display:flex;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);align-items:center;flex-wrap:wrap;background:#0b1220}
+    .script-bar input{flex:1;min-width:120px;background:#020617}
+    .footer-note{padding:10px 14px;color:var(--muted);font-size:12px;border-top:1px solid var(--border)}
+    @media (max-width:1200px){.app{grid-template-columns:1fr}#editor,#output{min-height:260px}.lessons{max-height:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NovaLang Coding Browser</h1>
+    <p>Browser-based coding playground: script editor + typer, Preview/Run button, math (1st grade to college), n-variables, autocorrect, and link/hyperlink functions.</p>
+  </header>
+  <div class="app">
+    <section class="panel lessons">
+      <h2>Lessons (Everything)</h2>
+      <div class="body">
+        <div id="lessonList"></div>
+        <div id="lessonContent" class="lesson-content"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Code Editor / Script</h2>
+      <div class="toolbar">
+        <button class="primary" id="runBtn">▶ Preview / Run</button>
+        <button id="clearBtn" class="ghost">Clear Output</button>
+        <button id="resetBtn" class="ghost">Reset Session</button>
+        <select id="exampleSelect">
+          <option value="welcome">Load example...</option>
+          <option value="basics">Basics</option>
+          <option value="math">Math (1st grade → algebra)</option>
+          <option value="college">College math (nvars/calculus)</option>
+          <option value="autocorrect">Autocorrect demo</option>
+          <option value="links">Links & hyperlinks</option>
+          <option value="allfuncs">Many functions demo</option>
+        </select>
+        <span class="status" id="status">Ready</span>
+      </div>
+      <div class="script-bar">
+        <input type="text" id="scriptName" placeholder="Script name (save/load)" />
+        <button id="saveScriptBtn">Save Script</button>
+        <button id="loadScriptBtn">Load Saved</button>
+        <button id="deleteScriptBtn">Delete</button>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="typer-wrap">
+        <div class="typer-label"><span><strong>Typer</strong> — type one line of code and run it in the current session</span><span>Enter = run line</span></div>
+        <div class="typer-row">
+          <input type="text" id="typerInput" placeholder='Try: x = 5   or   print(sqt(81))   or   print(web_link("github.com/kristb98/coding-language","Repo"))' />
+          <button id="typeRunBtn">Run Line</button>
+        </div>
+      </div>
+      <div class="footer-note">Tip: <span class="inline-code">Ctrl+Enter</span> runs the script. The Typer runs lines in the same session (variables persist until Reset Session).</div>
+    </section>
+
+    <section class="panel">
+      <h2>Preview (Output)</h2>
+      <div class="output-meta">
+        <span class="pill">Language: <strong>NovaLang</strong></span>
+        <span class="pill">Autocorrect: <strong id="acStatus">ON</strong></span>
+        <span class="pill">Links: <strong>clickable</strong></span>
+      </div>
+      <div id="output">Press "Preview / Run" to see the result here.</div>
+    </section>
+  </div>
+
+<script>
+(function(){
+  "use strict";
+  // -------- Autocorrect --------
+  function levenshtein(a,b){a=a.toLowerCase();b=b.toLowerCase();if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;let prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++){cur.push(Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)));}prev=cur;}return prev[prev.length-1];}
+  const AUTOCORRECT={enabled:true,notes:[]};
+  function suggest(name,candidates,limit=3){const scored=candidates.map(c=>{const d=levenshtein(name,c);const p=c.toLowerCase().startsWith((name[0]||'').toLowerCase())?0:1;return {c,d,score:d+p*0.1};}).sort((x,y)=>x.score-y.score||x.c.length-y.c.length);const out=[];const maxd=name.length<=4?1:name.length<=7?2:3;for(const s of scored){if(s.d<=maxd&&s.c!==name)out.push(s.c);if(out.length>=limit)break;}return out;}
+  function autoResolve(name,candidates){if(!AUTOCORRECT.enabled)return null;const s=suggest(name,candidates);if(s.length){AUTOCORRECT.notes.push(`[autocorrect] '${name}' -> '${s[0]}'`);return s[0];}return null;}
+
+  // -------- Lexer --------
+  const KEYWORDS=new Set(["let","fn","return","if","else","while","for","in","true","false","null","and","or","not","print","break","continue"]);
+  function looksLikeKeyword(name){for(const kw of KEYWORDS){const d=levenshtein(name,kw);if(d<=2&&name.length>=2){if(name.length<=3&&d===2)continue;return true;}}return false;}
+  function lex(source){const tokens=[];let i=0,line=1,col=1;while(i<source.length){const ch=source[i];if(ch==='\n'){tokens.push({type:'NEWLINE',value:'\n',line,col});i++;line++;col=1;continue;}if(/[ \t\r]/.test(ch)){i++;col++;continue;}if(ch==='#'){while(i<source.length&&source[i]!=='\n'){i++;col++;}continue;}if(/[0-9]/.test(ch)){let j=i,dot=false;while(j<source.length&&/[0-9.]/.test(source[j])){if(source[j]==='.'){if(dot)break;dot=true;}j++;}const raw=source.slice(i,j);tokens.push({type:'NUMBER',value:dot?parseFloat(raw):parseInt(raw,10),line,col});col+=j-i;i=j;continue;}if(ch==='"'||ch==="'"){const q=ch;let j=i+1,out='';while(j<source.length&&source[j]!==q){if(source[j]==='\\'){const n=source[j+1];const map={n:'\n',t:'\t',r:'\r','"':'"',"'":"'","\\":"\\"};out+=map[n]??n;j+=2;}else{out+=source[j];j++;}}if(j>=source.length)throw new Error(`Unterminated string at line ${line}`);tokens.push({type:'STRING',value:out,line,col});col+=(j+1-i);i=j+1;continue;}if(/[A-Za-z_]/.test(ch)){let j=i;while(j<source.length&&/[A-Za-z_0-9]/.test(source[j]))j++;let raw=source.slice(i,j);if(!KEYWORDS.has(raw)&&looksLikeKeyword(raw)){const fixed=autoResolve(raw,Array.from(KEYWORDS));if(fixed)raw=fixed;}if(KEYWORDS.has(raw)){if(raw==='true'||raw==='false')tokens.push({type:'BOOL',value:raw==='true',line,col});else if(raw==='null')tokens.push({type:'NULL',value:null,line,col});else if(raw==='and')tokens.push({type:'AND',value:raw,line,col});else if(raw==='or')tokens.push({type:'OR',value:raw,line,col});else if(raw==='not')tokens.push({type:'NOT',value:raw,line,col});else tokens.push({type:raw.toUpperCase(),value:raw,line,col});}else{tokens.push({type:'ID',value:raw,line,col});}col+=j-i;i=j;continue;}const two=source.slice(i,i+2);const twoMap={'==':'EQEQ','!=':'NEQ','<=':'LTE','>=':'GTE','..':'DOTDOT'};if(twoMap[two]){tokens.push({type:twoMap[two],value:two,line,col});i+=2;col+=2;continue;}const oneMap={'+':'PLUS','-':'MINUS','*':'STAR','/':'SLASH','%':'PERCENT','^':'POW','(':'LPAREN',')':'RPAREN','{':'LBRACE','}':'RBRACE','[':'LBRACK',']':'RBRACK',',':'COMMA',':':'COLON','=':'EQ','<':'LT','>':'GT','!':'BANG'};if(oneMap[ch]){tokens.push({type:oneMap[ch],value:ch,line,col});i++;col++;continue;}throw new Error(`Unexpected character '${ch}' at line ${line}, col ${col}`);}tokens.push({type:'EOF',value:null,line,col});return tokens;}
+
+  // -------- Parser --------
+  function parse(tokens){let pos=0;const peek=(o=0)=>tokens[pos+o]||tokens[tokens.length-1];const at=(...ts)=>ts.includes(peek().type);const adv=()=>{const t=peek();if(t.type!=='EOF')pos++;return t;};const eat=(t)=>{const tok=peek();if(tok.type!==t)throw new Error(`Expected ${t} but got ${tok.type} (${tok.value}) at line ${tok.line}, col ${tok.col}`);return adv();};const skipNL=()=>{while(at('NEWLINE'))adv();};
+    function program(){const stmts=[];skipNL();while(!at('EOF')){stmts.push(statement());skipNL();}return {type:'Block',statements:stmts};}
+    function block(){skipNL();eat('LBRACE');const stmts=[];skipNL();while(!at('RBRACE','EOF')){stmts.push(statement());skipNL();}eat('RBRACE');return {type:'Block',statements:stmts};}
+    function statement(){if(at('LET')){adv();const name=eat('ID').value;eat('EQ');return {type:'Assign',name,value:expr(),declare:true};}if(at('FN'))return fnDef();if(at('IF'))return ifStmt();if(at('WHILE'))return whileStmt();if(at('FOR'))return forStmt();if(at('RETURN')){adv();if(at('NEWLINE','EOF','RBRACE'))return {type:'Return',value:null};return {type:'Return',value:expr()};}if(at('BREAK')){adv();return {type:'Break'};}if(at('CONTINUE')){adv();return {type:'Continue'};}if(at('PRINT'))return printStmt();if(at('ID')&&peek(1).type==='EQ'){const name=adv().value;eat('EQ');return {type:'Assign',name,value:expr(),declare:false};}return expr();}
+    function fnDef(){eat('FN');const name=eat('ID').value;eat('LPAREN');const params=[];if(!at('RPAREN')){params.push(eat('ID').value);while(at('COMMA')){adv();if(at('RPAREN'))break;params.push(eat('ID').value);}}eat('RPAREN');return {type:'FnDef',name,params,body:block()};}
+    function ifStmt(){eat('IF');const cond=expr();const thenBlock=block();skipNL();let elseBlock=null;if(at('ELSE')){adv();if(at('IF'))elseBlock={type:'Block',statements:[ifStmt()]};else elseBlock=block();}return {type:'If',cond,thenBlock,elseBlock};}
+    function whileStmt(){eat('WHILE');return {type:'While',cond:expr(),body:block()};}
+    function forStmt(){eat('FOR');const v=eat('ID').value;eat('IN');const iterable=expr();return {type:'For',var:v,iterable,body:block()};}
+    function printStmt(){eat('PRINT');const args=[];if(at('LPAREN')){adv();if(!at('RPAREN')){args.push(expr());while(at('COMMA')){adv();if(at('RPAREN'))break;args.push(expr());}}eat('RPAREN');return {type:'Print',args};}args.push(expr());while(at('COMMA')){adv();args.push(expr());}return {type:'Print',args};}
+    function expr(){return orExpr();} function orExpr(){let n=andExpr();while(at('OR')){adv();n={type:'BinOp',op:'or',left:n,right:andExpr()};}return n;} function andExpr(){let n=notExpr();while(at('AND')){adv();n={type:'BinOp',op:'and',left:n,right:notExpr()};}return n;} function notExpr(){if(at('NOT','BANG')){adv();return {type:'Unary',op:'not',expr:notExpr()};}return comparison();}
+    function comparison(){let n=rangeExpr();while(at('EQEQ','NEQ','LT','GT','LTE','GTE')){const op=adv().type;n={type:'BinOp',op,left:n,right:rangeExpr()};}return n;} function rangeExpr(){let n=add();if(at('DOTDOT')){adv();n={type:'BinOp',op:'RANGE',left:n,right:add()};}return n;}
+    function add(){let n=mult();while(at('PLUS','MINUS')){const op=adv().type;n={type:'BinOp',op,left:n,right:mult()};}return n;} function mult(){let n=power();while(at('STAR','SLASH','PERCENT')){const op=adv().type;n={type:'BinOp',op,left:n,right:power()};}return n;} function power(){let n=unary();if(at('POW')){adv();n={type:'BinOp',op:'POW',left:n,right:power()};}return n;}
+    function unary(){if(at('MINUS')){adv();return {type:'Unary',op:'-',expr:unary()};}if(at('PLUS')){adv();return {type:'Unary',op:'+',expr:unary()};}return postfix();}
+    function postfix(){let n=primary();while(true){if(at('LPAREN')){adv();const args=[];if(!at('RPAREN')){args.push(expr());while(at('COMMA')){adv();if(at('RPAREN'))break;args.push(expr());}}eat('RPAREN');n={type:'Call',func:n,args};}else if(at('LBRACK')){adv();const idx=expr();eat('RBRACK');n={type:'Index',target:n,index:idx};}else break;}return n;}
+    function primary(){const t=peek();if(at('NUMBER')){adv();return {type:'Number',value:t.value};}if(at('STRING')){adv();return {type:'String',value:t.value};}if(at('BOOL')){adv();return {type:'Bool',value:t.value};}if(at('NULL')){adv();return {type:'Null'};}if(at('ID')){adv();return {type:'Var',name:t.value};}if(at('LPAREN')){adv();const e=expr();eat('RPAREN');return e;}if(at('LBRACK'))return listLit();if(at('LBRACE'))return dictLit();throw new Error(`Unexpected token ${t.type} (${t.value}) at line ${t.line}, col ${t.col}`);} 
+    function listLit(){eat('LBRACK');const items=[];skipNL();if(!at('RBRACK')){items.push(expr());skipNL();while(at('COMMA')){adv();skipNL();if(at('RBRACK'))break;items.push(expr());skipNL();}}eat('RBRACK');return {type:'List',items};}
+    function dictLit(){eat('LBRACE');const pairs=[];skipNL();if(!at('RBRACE')){pairs.push(dictPair());skipNL();while(at('COMMA')){adv();skipNL();if(at('RBRACE'))break;pairs.push(dictPair());skipNL();}}eat('RBRACE');return {type:'Dict',pairs};}
+    function dictPair(){if(at('ID')&&peek(1).type==='COLON'){const k=adv().value;eat('COLON');return {key:{type:'String',value:k},value:expr()};}const k=expr();eat('COLON');return {key:k,value:expr()};}
+    return program();}
+
+  // -------- Runtime --------
+  class ReturnSignal{constructor(value){this.value=value;}} class BreakSignal{} class ContinueSignal{}
+  class Env{constructor(parent=null){this.values=new Map();this.parent=parent;}get(name){if(this.values.has(name))return this.values.get(name);if(this.parent)return this.parent.get(name);const candidates=this.allNames();const fixed=autoResolve(name,candidates);if(fixed){const f=this.getIfExists(fixed);if(f.found)return f.value;}for(const [k,v] of this.allEntries()){if(k.toLowerCase()===name.toLowerCase()){AUTOCORRECT.notes.push(`[autocorrect] '${name}' -> '${k}'`);return v;}}const sugg=suggest(name,candidates);throw new Error(`Undefined name '${name}'.${sugg.length?" Did you mean: "+sugg.join(', ')+"?":""}`);}getIfExists(name){if(this.values.has(name))return {found:true,value:this.values.get(name)};if(this.parent)return this.parent.getIfExists(name);return {found:false};}set(name,value,declare=false){if(declare){this.values.set(name,value);return;}if(this.values.has(name)){this.values.set(name,value);return;}if(this.parent&&this.parent.has(name)){this.parent.set(name,value,false);return;}const fixed=autoResolve(name,this.allNames());if(fixed){const env=this.findEnv(fixed);if(env){env.values.set(fixed,value);return;}}this.values.set(name,value);}define(name,value){this.values.set(name,value);}has(name){return this.values.has(name)||(this.parent?this.parent.has(name):false);}findEnv(name){if(this.values.has(name))return this;return this.parent?this.parent.findEnv(name):null;}allNames(){const s=new Set(this.values.keys());if(this.parent)for(const n of this.parent.allNames())s.add(n);return Array.from(s);}allEntries(){const m=new Map();if(this.parent)for(const [k,v] of this.parent.allEntries())m.set(k,v);for(const [k,v] of this.values.entries())m.set(k,v);return m.entries();}}
+  function isPlainObject(v){return v&&typeof v==='object'&&!Array.isArray(v)&&!v.__novaFn&&!v.__builtin&&!v.__link;}
+  function isTruthy(v){if(v===null||v===false)return false;if(v===0||v==='')return false;if(Array.isArray(v)&&v.length===0)return false;if(isPlainObject(v)&&Object.keys(v).length===0)return false;return true;}
+  function stringify(v){if(v===null||v===undefined)return 'null';if(typeof v==='boolean')return v?'true':'false';if(typeof v==='number'){if(Number.isInteger(v))return String(v);const r=Math.round(v);if(Math.abs(v-r)<1e-10)return String(r);return String(parseFloat(v.toPrecision(12)));}if(typeof v==='string')return v;if(Array.isArray(v))return '['+v.map(stringify).join(', ')+']';if(v&&v.__novaFn)return `<fn ${v.name}(${v.params.join(', ')})>`;if(v&&v.__builtin)return `<builtin ${v.name}>`;if(v&&v.__link)return `${v.label} (${v.url})`;if(isPlainObject(v))return '{'+Object.keys(v).map(k=>`${stringify(k)}: ${stringify(v[k])}`).join(', ')+'}';return String(v);}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function renderHtml(v){if(v&&v.__link){const url=String(v.url||'');const label=String(v.label||url);const safeUrl=esc(url);const safeLabel=esc(label);const ok=/^(https?:|mailto:|file:)/i.test(url);if(ok) return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeLabel}</a> <span style="color:#94a3b8">[${safeUrl}]</span>`;return `<span>${safeLabel}</span> <span style="color:#94a3b8">[${safeUrl}]</span>`;} if(Array.isArray(v)) return '['+v.map(renderHtml).join(', ')+']'; if(isPlainObject(v)) return '{'+Object.keys(v).map(k=>esc(stringify(k))+': '+renderHtml(v[k])).join(', ')+'}'; return esc(stringify(v));}
+  function num(x){if(typeof x==='number')return x;if(typeof x==='boolean')return x?1:0;if(typeof x==='string'&&x.trim()!==''&&!isNaN(Number(x)))return Number(x);throw new Error(`Expected a number, got ${stringify(x)}`);} 
+  function cleanNum(x){if(typeof x!=='number'||!isFinite(x))return x;const r=Math.round(x);if(Math.abs(x-r)<1e-9)return r;return parseFloat(x.toPrecision(12));}
+  function flattenArgs(args){const out=[];for(const a of args){if(Array.isArray(a))for(const x of a) out.push(Number(x)); else out.push(Number(a));}return out;}
+
+  // -------- Math/solve helpers --------
+  const SAFE_MATH={abs:Math.abs,sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,tan:Math.tan,asin:Math.asin,acos:Math.acos,atan:Math.atan,atan2:Math.atan2,sinh:Math.sinh||((x)=>(Math.exp(x)-Math.exp(-x))/2),cosh:Math.cosh||((x)=>(Math.exp(x)+Math.exp(-x))/2),tanh:Math.tanh||((x)=>{const a=Math.exp(x),b=Math.exp(-x);return (a-b)/(a+b);}),ln:Math.log,log2:Math.log2||((x)=>Math.log(x)/Math.LN2),log10:Math.log10||((x)=>Math.log(x)/Math.LN10),exp:Math.exp,floor:Math.floor,ceil:Math.ceil,round:Math.round,pi:Math.PI,e:Math.E,E:Math.E,tau:Math.PI*2,pow:Math.pow,min:Math.min,max:Math.max,log:(x,base=10)=>Math.log(x)/Math.log(base)};
+  function normalizeExpr(expr){let s=String(expr).replace(/\^/g,'**');s=s.replace(/(\d)([A-Za-z_(])/g,'$1*$2');s=s.replace(/\)\(/g,')*(');s=s.replace(/\)([A-Za-z_])/g,')*$1');return s;}
+  function safeEvalExpr(expr,vars){const s=normalizeExpr(expr);const tokens=s.match(/\d+(?:\.\d+)?|[A-Za-z_][A-Za-z_0-9]*|\*\*|==|!=|<=|>=|[+\-*/%(),.<>\s]/g)||[];let rebuilt=tokens.join('');const names=rebuilt.match(/[A-Za-z_][A-Za-z_0-9]*/g)||[];const allowed=new Set([...Object.keys(SAFE_MATH),...Object.keys(vars||{})]);for(const name of names){if(!allowed.has(name)){const fixed=autoResolve(name,Array.from(allowed));if(fixed) rebuilt=rebuilt.replace(new RegExp(`\\b${name}\\b`,'g'),fixed); else throw new Error(`Unknown name '${name}' in expression.`);}}const env=Object.assign({},SAFE_MATH,vars||{});const argNames=Object.keys(env);const argVals=argNames.map(k=>env[k]);try{const fn=new Function(...argNames,`"use strict"; return (${rebuilt});`);return fn(...argVals);}catch(e){throw new Error(`Could not evaluate expression '${expr}': ${e.message}`);}}
+  function calcExpr(expr,varsMap={}){const vars={};if(varsMap&&typeof varsMap==='object'&&!Array.isArray(varsMap)){for(const k of Object.keys(varsMap))vars[String(k)]=Number(varsMap[k]);}return cleanNum(safeEvalExpr(String(expr),vars));}
+  function linspace(start,stop,n=10){n=Math.trunc(n);if(n<=1)return [start];const step=(stop-start)/(n-1);return Array.from({length:n},(_,i)=>start+i*step);} 
+  function bisection(f,a,b){let fa=f(a),fb=f(b);if(!isFinite(fa)||!isFinite(fb))return null;if(fa===0)return a;if(fb===0)return b;if(fa*fb>0)return null;for(let i=0;i<120;i++){const mid=(a+b)/2,fm=f(mid);if(!isFinite(fm))return null;if(Math.abs(fm)<1e-10||(b-a)/2<1e-10)return mid;if(fa*fm<0){b=mid;fb=fm;}else{a=mid;fa=fm;}}return (a+b)/2;}
+  function solveEquation(equation,variable='x',guess=1,lo=-1000,hi=1000,varsMap=null){const eq=String(equation).trim();let left,right;if(eq.includes('=')){const parts=eq.split('=');left=parts[0];right=parts.slice(1).join('=');}else{left=eq;right='0';}const v=String(variable).trim();const known={};if(varsMap&&typeof varsMap==='object'&&!Array.isArray(varsMap)){for(const k of Object.keys(varsMap))known[String(k)]=Number(varsMap[k]);}function f(x){try{const env=Object.assign({},known);env[v]=x;return Number(safeEvalExpr(left,env))-Number(safeEvalExpr(right,env));}catch{return NaN;}}let x=Number(guess);for(let i=0;i<80;i++){const fx=f(x);if(!isFinite(fx))break;if(Math.abs(fx)<1e-9)return cleanNum(x);const h=1e-6,d=(f(x+h)-f(x-h))/(2*h);if(!isFinite(d)||d===0)break;const x2=x-fx/d;if(Math.abs(x2-x)<1e-10)return cleanNum(x2);x=x2;}const points=linspace(Number(lo),Number(hi),400);const brackets=[];let prevX=points[0],prevF=f(prevX);for(let i=1;i<points.length;i++){const px=points[i],fx=f(px);if(isFinite(prevF)&&isFinite(fx)){if(prevF===0)return cleanNum(prevX);if(prevF*fx<0)brackets.push([prevX,px]);}prevX=px;prevF=fx;}if(!brackets.length){for(const g0 of [0,1,-1,2,-2,10,-10,0.5,-0.5]){let xx=g0,ok=true;for(let i=0;i<80;i++){const fx=f(xx);if(!isFinite(fx)){ok=false;break;}if(Math.abs(fx)<1e-9)return cleanNum(xx);const h=1e-6,d=(f(xx+h)-f(xx-h))/(2*h);if(!isFinite(d)||d===0){ok=false;break;}const x2=xx-fx/d;if(Math.abs(x2-xx)<1e-10)return cleanNum(x2);xx=x2;}if(ok)continue;}throw new Error(`Could not solve equation for '${v}'.`);}const roots=[];for(const [a,b] of brackets){const r=bisection(f,a,b);if(r!==null&&!roots.some(xr=>Math.abs(xr-r)<1e-5))roots.push(r);}if(!roots.length)throw new Error(`Could not solve equation for '${v}'.`);const cleaned=roots.map(cleanNum);return cleaned.length===1?cleaned[0]:cleaned;}
+  function derivative(expr,variable='x',at=0,h=1e-5){const v=String(variable),x0=Number(at);const f=(x)=>Number(safeEvalExpr(String(expr),{[v]:x}));const v1=(f(x0+h)-f(x0-h))/(2*h);const h2=h/10;const v2=(f(x0+h2)-f(x0-h2))/(2*h2);return cleanNum((4*v2-v1)/3);} 
+  function integral(expr,variable='x',a=0,b=1,n=1000){const v=String(variable);a=Number(a);b=Number(b);n=Math.trunc(n);if(n%2===1)n++;const f=(x)=>Number(safeEvalExpr(String(expr),{[v]:x}));const hstep=(b-a)/n;let s=f(a)+f(b);for(let i=1;i<n;i++){const x=a+i*hstep;s+=(i%2===1?4:2)*f(x);}return cleanNum(s*hstep/3);} 
+  function gaussSolve(A,b){const n=b.length;const M=A.map((row,i)=>row.slice().concat([b[i]]));for(let col=0;col<n;col++){let pivot=col;for(let r=col+1;r<n;r++)if(Math.abs(M[r][col])>Math.abs(M[pivot][col]))pivot=r;if(Math.abs(M[pivot][col])<1e-12)return null;[M[col],M[pivot]]=[M[pivot],M[col]];for(let row=0;row<n;row++){if(row===col)continue;const factor=M[row][col]/M[col][col];if(factor===0)continue;for(let k=col;k<=n;k++)M[row][k]-=factor*M[col][k];}}return M.map((row,i)=>row[n]/row[i]);}
+  function solveSystem(equations,varsList,guesses=null){if(!Array.isArray(equations)||!Array.isArray(varsList))throw new Error('solve_system(equations, vars) expects two lists');const eqs=equations.map(String);const names=varsList.map(String);const n=names.length;if(eqs.length!==n)throw new Error('Number of equations must match number of variables');let x=guesses?guesses.map(Number):Array(n).fill(0);if(x.length!==n)throw new Error('guesses must match number of variables');function residual(xv){const env={};for(let i=0;i<n;i++)env[names[i]]=xv[i];return eqs.map(eq=>{let left,right;if(eq.includes('=')){const parts=eq.split('=');left=parts[0];right=parts.slice(1).join('=');}else{left=eq;right='0';}return Number(safeEvalExpr(left,env))-Number(safeEvalExpr(right,env));});}for(let iter=0;iter<120;iter++){const r=residual(x);if(Math.max(...r.map(v=>Math.abs(v)))<1e-9){const out={};for(let i=0;i<n;i++)out[names[i]]=cleanNum(x[i]);return out;}const J=Array.from({length:n},()=>Array(n).fill(0));const eps=1e-6;for(let j=0;j<n;j++){const x1=x.slice(),x2=x.slice();x1[j]+=eps;x2[j]-=eps;const r1=residual(x1),r2=residual(x2);for(let i=0;i<n;i++)J[i][j]=(r1[i]-r2[i])/(2*eps);}const delta=gaussSolve(J,r.map(v=>-v));if(!delta)break;x=x.map((v,i)=>v+delta[i]);if(Math.max(...delta.map(v=>Math.abs(v)))<1e-10){const out={};for(let i=0;i<n;i++)out[names[i]]=cleanNum(x[i]);return out;}}const r=residual(x);if(Math.max(...r.map(v=>Math.abs(v)))<1e-6){const out={};for(let i=0;i<n;i++)out[names[i]]=cleanNum(x[i]);return out;}throw new Error('Could not solve system. Try different initial guesses.');}
+
+  // -------- Interpreter --------
+  function builtin(name,impl){return {__builtin:true,name,impl};}
+  function makeInterpreter(outputItems){
+    const global=new Env(null);
+    let callFnRef=null;
+    installBuiltins(global, outputItems, (fn,arg)=>{ if(callFnRef) return callFnRef(fn,[arg]); if(fn&&fn.__builtin) return fn.impl(arg); if(typeof fn==='function') return fn(arg); throw new Error('Expected a function'); });
+
+    function evalNode(node,env){switch(node.type){
+      case 'Number': return node.value; case 'String': return node.value; case 'Bool': return node.value; case 'Null': return null;
+      case 'Var': return env.get(node.name);
+      case 'Assign': { const v=evalNode(node.value,env); env.set(node.name,v,!!node.declare); return v; }
+      case 'BinOp': return evalBinOp(node,env);
+      case 'Unary': { const v=evalNode(node.expr,env); if(node.op==='-') return -v; if(node.op==='+') return +v; if(node.op==='not') return !isTruthy(v); throw new Error('Unknown unary op'); }
+      case 'List': return node.items.map(n=>evalNode(n,env));
+      case 'Dict': { const o={}; for(const p of node.pairs){ o[String(evalNode(p.key,env))]=evalNode(p.value,env);} return o; }
+      case 'Index': { const t=evalNode(node.target,env); const idx=evalNode(node.index,env); if(Array.isArray(t)||typeof t==='string') return t[Math.trunc(Number(idx))]; if(t&&typeof t==='object') return t[String(idx)]; throw new Error('Cannot index value'); }
+      case 'Call': { const fn=evalNode(node.func,env); const args=node.args.map(a=>evalNode(a,env)); return callFn(fn,args); }
+      case 'Block': return evalBlock(node,new Env(env));
+      case 'If': { if(isTruthy(evalNode(node.cond,env))) return evalBlock(node.thenBlock,new Env(env)); if(node.elseBlock) return evalBlock(node.elseBlock,new Env(env)); return null; }
+      case 'While': { let res=null; while(isTruthy(evalNode(node.cond,env))){ try{ res=evalBlock(node.body,new Env(env)); } catch(e){ if(e instanceof BreakSignal) break; if(e instanceof ContinueSignal) continue; throw e; } } return res; }
+      case 'For': { const it=evalNode(node.iterable,env); let res=null; if(!Array.isArray(it)&&typeof it!=='string') throw new Error('for loop expects a list/range/string'); for(const item of (typeof it==='string'?it.split(''):it)){ const le=new Env(env); le.define(node.var,item); try{ res=evalBlock(node.body,le);} catch(e){ if(e instanceof BreakSignal) break; if(e instanceof ContinueSignal) continue; throw e; } } return res; }
+      case 'FnDef': { const fn={__novaFn:true,name:node.name,params:node.params,body:node.body,closure:env}; env.define(node.name,fn); return fn; }
+      case 'Return': throw new ReturnSignal(node.value?evalNode(node.value,env):null);
+      case 'Break': throw new BreakSignal(); case 'Continue': throw new ContinueSignal();
+      case 'Print': { const vals=node.args.map(a=>evalNode(a,env)); outputItems.push({type:'print', values: vals}); return null; }
+      default: throw new Error(`Unknown node type: ${node.type}`);
+    }}
+    function evalBlock(block,env){ let result=null; for(const stmt of block.statements) result=evalNode(stmt,env); return result; }
+    function evalBinOp(node,env){ const op=node.op; if(op==='or'){const l=evalNode(node.left,env); return isTruthy(l)?l:evalNode(node.right,env);} if(op==='and'){const l=evalNode(node.left,env); return isTruthy(l)?evalNode(node.right,env):l;} const left=evalNode(node.left,env), right=evalNode(node.right,env); switch(op){ case 'PLUS': return (typeof left==='string'||typeof right==='string')?stringify(left)+stringify(right):left+right; case 'MINUS': return left-right; case 'STAR': return left*right; case 'SLASH': return left/right; case 'PERCENT': return left%right; case 'POW': return Math.pow(left,right); case 'EQEQ': return left===right; case 'NEQ': return left!==right; case 'LT': return left<right; case 'GT': return left>right; case 'LTE': return left<=right; case 'GTE': return left>=right; case 'RANGE': { const a=Math.trunc(Number(left)), b=Math.trunc(Number(right)); const out=[]; const step=a<=b?1:-1; for(let i=a; step>0?i<=b:i>=b; i+=step) out.push(i); return out; } default: throw new Error(`Unknown operator ${op}`);} }
+    function callFn(fn,args){ if(fn&&fn.__novaFn){ if(args.length!==fn.params.length) throw new Error(`${fn.name}() expects ${fn.params.length} args, got ${args.length}`); const local=new Env(fn.closure); for(let i=0;i<fn.params.length;i++) local.define(fn.params[i], args[i]); try{ evalBlock(fn.body,local);} catch(e){ if(e instanceof ReturnSignal) return e.value; throw e;} return null; } if(fn&&fn.__builtin) return fn.impl(...args); if(typeof fn==='function') return fn(...args); throw new Error(`'${stringify(fn)}' is not callable`); }
+    callFnRef = callFn;
+    return { run(source){ const before=AUTOCORRECT.notes.length; const tokens=lex(source); const ast=parse(tokens); const result=evalBlock(ast,global); const notes=AUTOCORRECT.notes.slice(before); return {result, notes}; }, reset(){ /* handled by recreating */ } };
+  }
+
+  function installBuiltins(env, outputItems, callOne){
+    env.define('pi',Math.PI); env.define('PI',Math.PI); env.define('e',Math.E); env.define('E',Math.E); env.define('tau',Math.PI*2); env.define('inf',Infinity);
+    const B=(name,fn)=>env.define(name,builtin(name,fn));
+    B('print', (...args)=>{ outputItems.push({type:'print', values: args}); return null; });
+    B('len',(x)=> x==null?0:(Array.isArray(x)||typeof x==='string'?x.length:Object.keys(x).length));
+    B('type',(x)=> Array.isArray(x)?'list':(x===null?'null':(x&&x.__link)?'link':typeof x==='object'?(x.__novaFn?'function':'map'):typeof x));
+    B('str',(x)=>stringify(x)); B('num',(x)=>Number(x)); B('int',(x)=>Math.trunc(Number(x))); B('bool',(x)=>isTruthy(x));
+    B('push',(xs,v)=>{ if(!Array.isArray(xs)) throw new Error('push expects a list'); xs.push(v); return xs; });
+    B('pop',(xs)=>{ if(!Array.isArray(xs)) throw new Error('pop expects a list'); return xs.pop(); });
+    B('range',(...a)=>{ const args=a.map(x=>Math.trunc(Number(x))); let start=0,end=0,step=1; if(args.length===1){end=args[0];} else if(args.length===2){start=args[0];end=args[1];} else {start=args[0];end=args[1];step=args[2]||1;} const out=[]; if(step===0) throw new Error('range step cannot be 0'); if(step>0){for(let i=start;i<end;i+=step) out.push(i);} else {for(let i=start;i>end;i+=step) out.push(i);} return out;});
+    B('map',(fn,xs)=>{ if(!Array.isArray(xs)) throw new Error('map expects a list'); return xs.map(x=>callOne(fn,x)); });
+    B('filter',(fn,xs)=>{ if(!Array.isArray(xs)) throw new Error('filter expects a list'); return xs.filter(x=>isTruthy(callOne(fn,x))); });
+    B('join',(xs,sep='')=>{ if(!Array.isArray(xs)) throw new Error('join expects a list'); return xs.map(stringify).join(String(sep)); });
+    B('split',(s,sep=null)=> String(s).split(sep===null?undefined:String(sep)));
+    B('keys',(o)=>Object.keys(o||{})); B('values',(o)=>Object.values(o||{}));
+    B('sort',(xs)=>{ if(!Array.isArray(xs)) throw new Error('sort expects a list'); return xs.slice().sort((a,b)=> (Number(a)-Number(b)) || String(a).localeCompare(String(b))); });
+    B('reverse',(xs)=>{ if(Array.isArray(xs)) return xs.slice().reverse(); return String(xs).split('').reverse().join(''); });
+    B('slice',(xs,start,end)=> (Array.isArray(xs)||typeof xs==='string') ? xs.slice(Math.trunc(Number(start||0)), end===undefined?undefined:Math.trunc(Number(end))) : (()=>{throw new Error('slice expects list or string');})());
+    B('contains',(xs,item)=> Array.isArray(xs)?xs.includes(item):String(xs).includes(String(item)));
+    B('index_of',(s,a)=> Array.isArray(s)?s.indexOf(a):String(s).indexOf(String(a)));
+    B('unique',(xs)=>{ if(!Array.isArray(xs)) throw new Error('unique expects a list'); return Array.from(new Set(xs.map(x=>JSON.stringify(x)))).map(x=>JSON.parse(x)); });
+    B('flat',(xs)=>{ if(!Array.isArray(xs)) throw new Error('flat expects a list'); return xs.flat(); });
+
+    B('upper',(s)=>String(s).toUpperCase()); B('lower',(s)=>String(s).toLowerCase()); B('trim',(s)=>String(s).trim());
+    B('replace',(s,a,b)=>String(s).split(String(a)).join(String(b))); B('starts_with',(s,a)=>String(s).startsWith(String(a))); B('ends_with',(s,a)=>String(s).endsWith(String(a)));
+    B('repeat',(s,n)=>String(s).repeat(Math.max(0,Math.trunc(Number(n))))); B('chars',(s)=>String(s).split('')); B('words',(s)=>String(s).trim().split(/\s+/).filter(Boolean));
+
+    B('abs',(x)=>Math.abs(num(x))); B('sqrt',(x)=>Math.sqrt(num(x))); B('cbrt',(x)=>Math.cbrt(num(x))); B('pow',(a,b)=>Math.pow(num(a),num(b)));
+    B('sin',(x)=>Math.sin(num(x))); B('cos',(x)=>Math.cos(num(x))); B('tan',(x)=>Math.tan(num(x))); B('asin',(x)=>Math.asin(num(x))); B('acos',(x)=>Math.acos(num(x))); B('atan',(x)=>Math.atan(num(x))); B('atan2',(y,x)=>Math.atan2(num(y),num(x)));
+    B('sinh',(x)=>Math.sinh(num(x))); B('cosh',(x)=>Math.cosh(num(x))); B('tanh',(x)=>Math.tanh(num(x)));
+    B('ln',(x)=>Math.log(num(x))); B('log2',(x)=>Math.log2(num(x))); B('log10',(x)=>Math.log10(num(x))); B('log',(x,base=10)=>Math.log(num(x))/Math.log(num(base))); B('exp',(x)=>Math.exp(num(x)));
+    B('floor',(x)=>Math.floor(num(x))); B('ceil',(x)=>Math.ceil(num(x))); B('round',(x,n=0)=>{const p=Math.pow(10,Math.trunc(n)); return Math.round(num(x)*p)/p;}); B('trunc',(x)=>Math.trunc(num(x)));
+    B('degrees',(x)=>num(x)*180/Math.PI); B('radians',(x)=>num(x)*Math.PI/180); B('sign',(x)=>Math.sign(num(x)));
+    B('min',(...args)=>Math.min(...flattenArgs(args))); B('max',(...args)=>Math.max(...flattenArgs(args))); B('sum',(...args)=>flattenArgs(args).reduce((a,b)=>a+b,0));
+    B('clamp',(x,lo,hi)=>Math.max(num(lo),Math.min(num(hi),num(x))));
+    B('random',()=>Math.random()); B('randint',(a,b)=>{a=Math.trunc(num(a));b=Math.trunc(num(b));const lo=Math.min(a,b),hi=Math.max(a,b);return Math.floor(Math.random()*(hi-lo+1))+lo;});
+    B('choice',(xs)=>{ if(!Array.isArray(xs)||!xs.length) throw new Error('choice expects a non-empty list'); return xs[Math.floor(Math.random()*xs.length)]; });
+
+    B('factorial',(n)=>{n=Math.trunc(num(n)); if(n<0) throw new Error('factorial of negative'); let r=1; for(let i=2;i<=n;i++) r*=i; return r;});
+    B('gcd',(a,b)=>{a=Math.abs(Math.trunc(num(a))); b=Math.abs(Math.trunc(num(b))); while(b){[a,b]=[b,a%b];} return a;});
+    B('lcm',(a,b)=>{a=Math.trunc(num(a)); b=Math.trunc(num(b)); if(a===0||b===0) return 0; const g=(x,y)=>{x=Math.abs(x);y=Math.abs(y);while(y){[x,y]=[y,x%y];}return x;}; return Math.abs(a*b)/g(a,b);});
+    B('nCr',(n,r)=>{n=Math.trunc(num(n)); r=Math.trunc(num(r)); if(r<0||r>n) return 0; r=Math.min(r,n-r); let res=1; for(let i=1;i<=r;i++) res=res*(n-r+i)/i; return Math.round(res);});
+    B('nPr',(n,r)=>{n=Math.trunc(num(n)); r=Math.trunc(num(r)); if(r<0||r>n) return 0; let res=1; for(let i=0;i<r;i++) res*=(n-i); return res;});
+    B('mean',(...args)=>{const xs=flattenArgs(args); if(!xs.length) throw new Error('mean() needs at least one value'); return xs.reduce((a,b)=>a+b,0)/xs.length;});
+    B('average',(...args)=>{const xs=flattenArgs(args); if(!xs.length) throw new Error('average() needs at least one value'); return xs.reduce((a,b)=>a+b,0)/xs.length;});
+    B('median',(...args)=>{const xs=flattenArgs(args).sort((a,b)=>a-b); if(!xs.length) throw new Error('median() needs at least one value'); const m=Math.floor(xs.length/2); return xs.length%2?xs[m]:(xs[m-1]+xs[m])/2;});
+    B('variance',(...args)=>{const xs=flattenArgs(args); if(xs.length<2) return 0; const m=xs.reduce((a,b)=>a+b,0)/xs.length; return xs.reduce((s,x)=>s+(x-m)*(x-m),0)/(xs.length-1);});
+    B('stddev',(...args)=>{const xs=flattenArgs(args); if(xs.length<2) return 0; const m=xs.reduce((a,b)=>a+b,0)/xs.length; const v=xs.reduce((s,x)=>s+(x-m)*(x-m),0)/(xs.length-1); return Math.sqrt(v);});
+    B('hypot',(a,b)=>Math.hypot(num(a),num(b))); B('distance',(x1,y1,x2,y2)=>Math.hypot(num(x2)-num(x1),num(y2)-num(y1)));
+    B('slope',(x1,y1,x2,y2)=>(num(y2)-num(y1))/(num(x2)-num(x1)));
+    B('area_circle',(r)=>Math.PI*num(r)*num(r)); B('circumference',(r)=>2*Math.PI*num(r)); B('area_rect',(w,h)=>num(w)*num(h)); B('perimeter_rect',(w,h)=>2*(num(w)+num(h))); B('area_triangle',(b,h)=>0.5*num(b)*num(h)); B('pythag',(a,b)=>Math.hypot(num(a),num(b))); B('percent',(part,whole)=>(num(part)/num(whole))*100);
+    B('quadratic',(a,b,c)=>{a=num(a);b=num(b);c=num(c); if(a===0){ if(b===0) return null; return [cleanNum(-c/b)]; } const disc=b*b-4*a*c; if(disc>0) return [cleanNum((-b+Math.sqrt(disc))/(2*a)), cleanNum((-b-Math.sqrt(disc))/(2*a))]; if(disc===0) return [cleanNum(-b/(2*a))]; const real=-b/(2*a), imag=Math.sqrt(-disc)/(2*a); return [cleanNum(real)+' + '+cleanNum(imag)+'i', cleanNum(real)+' - '+cleanNum(imag)+'i']; });
+
+    B('calc',(expr,varsMap={})=>calcExpr(expr,varsMap));
+    B('solve',(equation,variable='x',guess=1,lo=-1000,hi=1000,varsMap=null)=>solveEquation(equation,variable,guess,lo,hi,varsMap));
+    B('solve_system',(equations,varsList,guesses=null)=>solveSystem(equations,varsList,guesses));
+    B('derivative',(expr,variable='x',at=0,h=1e-5)=>derivative(expr,variable,at,h));
+    B('integral',(expr,variable='x',a=0,b=1,n=1000)=>integral(expr,variable,a,b,n));
+    B('linspace',(start,stop,n=10)=>linspace(num(start),num(stop),Math.trunc(num(n))));
+
+    // links / hyperlinks / files / web
+    B('link',(url,label=null)=>({__link:true,url:String(url),label:String(label??url)}));
+    B('hyperlink',(url,label=null)=>({__link:true,url:String(url),label:String(label??url)}));
+    B('file_link',(path,label=null)=>{ const p=String(path); const url = p.startsWith('file:') ? p : 'file:///' + p.replace(/\\/g,'/'); return {__link:true,url,label:String(label??p)}; });
+    B('web_link',(url,label=null)=>{ let u=String(url); if(!/^https?:\/\//i.test(u)) u='https://'+u; return {__link:true,url:u,label:String(label??u)}; });
+    B('open_url',(url)=>{ const u=String(url); window.open(u,'_blank','noopener'); return {__link:true,url:u,label:'Opened: '+u}; });
+    B('open',(url)=>{ const u=String(url); window.open(u,'_blank','noopener'); return {__link:true,url:u,label:'Opened: '+u}; });
+
+    // utility
+    B('now',()=>new Date().toISOString()); B('today',()=>new Date().toISOString().slice(0,10)); B('time_now',()=>new Date().toLocaleTimeString()); B('timestamp',()=>Date.now());
+    B('json_stringify',(x)=>JSON.stringify(x)); B('json_parse',(s)=>JSON.parse(String(s)));
+    B('is_number',(x)=>typeof x==='number' && !Number.isNaN(x)); B('is_string',(x)=>typeof x==='string'); B('is_list',(x)=>Array.isArray(x)); B('is_map',(x)=>isPlainObject(x)); B('is_null',(x)=>x===null||x===undefined);
+    B('help',()=> 'NovaLang functions: print,len,type,str,num,int,bool,push,pop,range,map,filter,join,split,keys,values,sort,reverse,slice,contains,index_of,unique,flat,upper,lower,trim,replace,starts_with,ends_with,repeat,chars,words,abs,sqrt,cbrt,pow,sin,cos,tan,asin,acos,atan,atan2,ln,log,log10,exp,floor,ceil,round,min,max,sum,mean,median,stddev,variance,factorial,gcd,lcm,nCr,nPr,quadratic,solve,calc,solve_system,derivative,integral,linspace,link,hyperlink,web_link,file_link,open_url,now,today,json_parse/json_stringify and more.');
+    // aliases
+    B('println',(...args)=>{ outputItems.push({type:'print', values: args}); return null; });
+    B('size',(x)=> x==null?0:(Array.isArray(x)||typeof x==='string'?x.length:Object.keys(x).length));
+    B('uppercase',(s)=>String(s).toUpperCase()); B('lowercase',(s)=>String(s).toLowerCase());
+    B('includes',(xs,item)=> Array.isArray(xs)?xs.includes(item):String(xs).includes(String(item)));
+    B('random_int',(a,b)=>env.get('randint')(a,b));
+  }
+
+  // -------- UI --------
+  const editor=document.getElementById('editor');
+  const output=document.getElementById('output');
+  const statusEl=document.getElementById('status');
+  const runBtn=document.getElementById('runBtn');
+  const clearBtn=document.getElementById('clearBtn');
+  const resetBtn=document.getElementById('resetBtn');
+  const exampleSelect=document.getElementById('exampleSelect');
+  const typerInput=document.getElementById('typerInput');
+  const typeRunBtn=document.getElementById('typeRunBtn');
+  const scriptName=document.getElementById('scriptName');
+  const saveScriptBtn=document.getElementById('saveScriptBtn');
+  const loadScriptBtn=document.getElementById('loadScriptBtn');
+  const deleteScriptBtn=document.getElementById('deleteScriptBtn');
+
+  let outputItems=[];
+  let interp=makeInterpreter(outputItems);
+
+  function resetSession(){ outputItems=[]; interp=makeInterpreter(outputItems); AUTOCORRECT.notes=[]; }
+
+  function appendOutput(html){ if(output.innerHTML==='Press "Preview / Run" to see the result here.'||output.innerHTML==='(No output)') output.innerHTML=''; const div=document.createElement('div'); div.innerHTML=html; output.appendChild(div); output.scrollTop=output.scrollHeight; }
+  function renderRunResult(result, notes, showResult){
+    if(notes && notes.length){ for(const n of notes) appendOutput(`<span style="color:#fbbf24">⚠ ${esc(n)}</span>`); }
+    // outputItems already contains prints from this run segment; render only new ones is handled by caller
+    if(showResult && result !== null && result !== undefined && !(result && result.__novaFn)){
+      appendOutput(`<span style="color:#86efac">=> ${renderHtml(result)}</span>`);
+    }
+  }
+
+  function runScript(){
+    resetSession();
+    output.innerHTML='';
+    statusEl.textContent='Running...';
+    try{
+      const src=editor.value;
+      const res=interp.run(src);
+      // render prints
+      for(const item of outputItems){ if(item.type==='print'){ appendOutput(item.values.map(v=>renderHtml(v)).join(' ')); } }
+      if(res.notes && res.notes.length){ /* notes already pushed during run but we collected separately; show at top would be nicer */ }
+      // show notes (they were collected in res.notes)
+      if(res.notes && res.notes.length){
+        // prepend notes
+        const notesHtml = res.notes.map(n=>`<div style="color:#fbbf24">⚠ ${esc(n)}</div>`).join('');
+        output.innerHTML = notesHtml + (outputItems.length?'<div style="color:#64748b">------------------------------</div>':'') + output.innerHTML;
+      }
+      if(!output.innerHTML.trim()) output.innerHTML='(No output. Use print(...) to show results.)';
+      statusEl.textContent='Preview updated';
+    }catch(e){
+      const notes = AUTOCORRECT.notes || [];
+      let html='';
+      if(notes.length) html += notes.map(n=>`<div style="color:#fbbf24">⚠ ${esc(n)}</div>`).join('');
+      for(const item of outputItems){ if(item.type==='print'){ html += `<div>${item.values.map(v=>renderHtml(v)).join(' ')}</div>`; } }
+      html += `<div style="color:#f87171">❌ Error: ${esc(e.message||String(e))}</div>`;
+      output.innerHTML = html || `<span style="color:#f87171">❌ Error: ${esc(e.message||String(e))}</span>`;
+      statusEl.textContent='Error';
+    }
+  }
+
+  function runTyperLine(){
+    const line=typerInput.value;
+    if(!line.trim()) return;
+    statusEl.textContent='Running line...';
+    try{
+      const beforeCount = outputItems.length;
+      const res = interp.run(line);
+      // render any new print items
+      if(res.notes && res.notes.length){ for(const n of res.notes) appendOutput(`<span style="color:#fbbf24">⚠ ${esc(n)}</span>`); }
+      for(let i=beforeCount;i<outputItems.length;i++){ const item=outputItems[i]; if(item.type==='print') appendOutput(item.values.map(v=>renderHtml(v)).join(' ')); }
+      // show expression result if meaningful
+      if(res.result !== null && res.result !== undefined && !(res.result && res.result.__novaFn)){
+        // hide result for plain assignments? simple heuristic:
+        const trimmed=line.trim();
+        const isAssign = /^[A-Za-z_][A-Za-z_0-9]*\s*=/.test(trimmed) && !trimmed.includes('==');
+        const isDecl = /^(let|fn|if|while|for|print|return|break|continue)\b/.test(trimmed);
+        if(!isAssign && !isDecl) appendOutput(`<span style="color:#86efac">=> ${renderHtml(res.result)}</span>`);
+      }
+      statusEl.textContent='Line executed';
+      typerInput.value='';
+      typerInput.focus();
+    }catch(e){
+      if(AUTOCORRECT.notes && AUTOCORRECT.notes.length){ /* already shown via prior runs? no, just show current */ }
+      appendOutput(`<span style="color:#f87171">❌ Error: ${esc(e.message||String(e))}</span>`);
+      statusEl.textContent='Error';
+    }
+  }
+
+  const EXAMPLES = {
+    welcome:`# Welcome to NovaLang (script)
+# Press "Preview / Run" to execute this script.
+# Use the Typer below to run one line at a time.
+
+name = "NovaLang"
+print("Hello from", name)
+
+x = 10
+y = 3
+print("x + y =", x + y)
+print("x^2 =", x^2)
+
+# equation solving
+print("solve 2*x + 7 = 19 ->", solve("2*x + 7 = 19", "x"))
+
+# link / hyperlink
+print(web_link("github.com/kristb98/coding-language", "NovaLang Repo"))
+print(file_link("C:/Users/aramb/.copilot/repos/coding-language/index.html", "Open local coding browser"))
+
+# autocorrect demo (typos fixed automatically)
+prnt("autocorrect demo: sqt(81) =", sqt(81))`,
+    basics:`# Basics
+print("=== Basics ===")
+x = 10
+name = "Nova"
+print("name:", name)
+print("x =", x)
+
+fn add(a,b) { return a + b }
+print("add(3,4) =", add(3,4))
+
+score = 87
+if score >= 80 { print("grade: B or better") } else { print("keep practicing") }
+
+total = 0
+for i in 1..10 { total = total + i }
+print("sum 1..10 =", total)
+
+nums = [1,2,3,4,5]
+print("nums:", nums, "sum:", sum(nums))`,
+    math:`# Math: 1st grade to algebra
+print("2+3 =", 2+3)
+print("2^10 =", 2^10)
+print("percent(45,200) =", percent(45,200), "%")
+print("area_circle(5) =", area_circle(5))
+print("pythag(3,4) =", pythag(3,4))
+print("solve 2*x + 7 = 19 ->", solve("2*x + 7 = 19", "x"))
+print("solve x^2 - 5*x + 6 = 0 ->", solve("x^2 - 5*x + 6 = 0", "x"))
+print("quadratic(1,-5,6) ->", quadratic(1,-5,6))
+print("sin(pi/2) =", sin(pi/2))
+print("mean([10,20,30,40,50]) =", mean([10,20,30,40,50]))`,
+    college:`# College math: nvars, systems, calculus
+print("calc a^2+b^2, a=3,b=4 ->", calc("a^2 + b^2", {a: 3, b: 4}))
+print("calc 3*x + 2*y - z ->", calc("3*x + 2*y - z", {x: 2, y: 5, z: 1}))
+print("solve with known var y=2: 2*x + y = 10 ->", solve("2*x + y = 10", "x", 1, -1000, 1000, {y: 2}))
+print("system 2 vars ->", solve_system(["2*x + y = 10", "x - y = 1"], ["x","y"]))
+print("system 3 vars ->", solve_system(["x + y + z = 6", "2*x - y + z = 3", "x + 2*y - z = 2"], ["x","y","z"]))
+print("derivative x^2 at 5 ->", derivative("x^2", "x", 5))
+print("derivative sin(x) at 0 ->", derivative("sin(x)", "x", 0))
+print("integral x^2 from 0 to 3 ->", integral("x^2", "x", 0, 3))
+print("integral sin(x) from 0 to pi ->", integral("sin(x)", "x", 0, pi))`,
+    autocorrect:`# Autocorrect demo
+# Misspelled keyword/name gets corrected when close.
+
+prnt("Hello from autocorrected print!")
+print("sqt(144) =", sqt(144))
+print("sqrt(144) =", sqrt(144))
+
+name = "Nova"
+pritn("name is", name)`,
+    links:`# Links and hyperlinks (web + files)
+print("Web link:")
+print(web_link("https://github.com/kristb98/coding-language", "kristb98/coding-language"))
+
+print("Simple link():")
+print(link("https://www.wikipedia.org", "Wikipedia"))
+
+print("File link:")
+print(file_link("C:/Users/aramb/.copilot/repos/coding-language/index.html", "Local NovaLang Browser"))
+print(file_link("C:/Users/aramb/.copilot/repos/coding-language/examples/math.nova", "math.nova"))
+
+# open_url() also opens in a new tab when run in browser
+# print(open_url("https://github.com/kristb98/coding-language"))
+
+print("You can build links with variables:")
+repo = "https://github.com/kristb98/coding-language"
+print(hyperlink(repo, "My Repo"))`,
+    allfuncs:`# Many functions demo
+print("=== Strings ===")
+print(upper("nova"), lower("LANG"), trim("  hi  "))
+print(replace("hello world", "world", "Nova"))
+print(contains("novalang", "nova"), starts_with("abc","a"), ends_with("abc","c"))
+print(repeat("ha", 3), reverse("stressed"))
+
+print("=== Lists ===")
+nums = [5,2,9,1,5]
+print(sort(nums), reverse(nums), unique(nums), sum(nums), min(nums), max(nums))
+print(slice([10,20,30,40], 1, 3))
+
+print("=== Math ===")
+print(abs(-9), sqrt(81), cbrt(27), pow(2,10))
+print(sin(pi/2), cos(0), ln(e), log10(1000))
+print(factorial(6), nCr(10,3), gcd(24,36), lcm(4,6))
+print(mean([1,2,3,4,5]), median([1,2,3,4,100]), stddev([1,2,3,4,5]))
+print(randint(1,10), round(3.14159, 2))
+
+print("=== N-vars / College ===")
+print(calc("a^2+b^2+c^2", {a:1,b:2,c:2}))
+print(solve("x^2 - 9 = 0", "x"))
+print(solve_system(["x+y=7","x-y=1"], ["x","y"]))
+print(derivative("x^3", "x", 2))
+print(integral("2*x", "x", 0, 5))
+
+print("=== Links ===")
+print(web_link("github.com/kristb98/coding-language", "Repo"))
+print(file_link("C:/Users/aramb/.copilot/repos/coding-language/README.md", "README"))`
+  };
+
+  const LESSONS = [
+    {title:'1. What is NovaLang?', desc:'Overview', content:`<h3>NovaLang</h3><p>NovaLang is a small programming language that runs in this browser. It supports general coding, math from 1st grade to college, n-variable equations, an autocorrect system, and link/hyperlink functions.</p><ul><li>Write scripts in the editor and click <code>Preview / Run</code>.</li><li>Use the <strong>Typer</strong> to run one line at a time (session keeps variables).</li><li>Save/load scripts by name (stored in your browser).</li></ul>`},
+    {title:'2. Basics', desc:'Values, variables, print', content:`<h3>Basics</h3><pre>x = 10
+name = "Nova"
+print("Hello", name)
+print(x + 5)</pre><p>Types: numbers, strings, booleans (<code>true/false</code>), <code>null</code>, lists, maps.</p>`},
+    {title:'3. Math (1st grade to algebra)', desc:'Arithmetic and equations', content:`<h3>Math</h3><pre>print(2 + 3 * 4)
+print((2 + 3) * 4)
+print(2^10)
+print(percent(45,200))
+print(sqrt(81))</pre><p>Use <code>solve()</code> for equations: <code>solve("2*x + 7 = 19", "x")</code></p>`},
+    {title:'4. Logic & loops', desc:'if, while, for', content:`<h3>Control flow</h3><pre>if x > 5 { print("big") } else { print("small") }
+for i in 1..5 { print(i) }
+while n > 0 { n = n - 1 }</pre>`},
+    {title:'5. Functions', desc:'fn and return', content:`<h3>Functions</h3><pre>fn add(a,b) { return a + b }
+print(add(2,3))</pre>`},
+    {title:'6. Lists & maps', desc:'Collections', content:`<h3>Lists & Maps</h3><pre>nums = [1,2,3]
+print(sum(nums), mean(nums))
+person = {name: "Ada", age: 20}
+print(person["name"])</pre>`},
+    {title:'7. Built-in functions (many)', desc:'Strings, lists, math, utility', content:`<h3>Common functions</h3><ul><li>Strings: <code>upper lower trim replace split join contains starts_with ends_with repeat chars words</code></li><li>Lists: <code>len push pop sort reverse slice unique flat map filter range</code></li><li>Math: <code>abs sqrt cbrt pow sin cos tan ln log10 exp floor ceil round min max sum random randint</code></li><li>Stats/combo: <code>mean median stddev variance factorial gcd lcm nCr nPr</code></li><li>Utility: <code>type str num int bool now today json_stringify json_parse help</code></li></ul>`},
+    {title:'8. N-variables & solving', desc:'calc, solve, solve_system', content:`<h3>N-vars</h3><pre>print(calc("a^2 + b^2", {a: 3, b: 4}))
+print(solve("2*x + 7 = 19", "x"))
+print(solve("2*x + y = 10", "x", 1, -1000, 1000, {y: 2}))
+print(solve_system(["2*x + y = 10", "x - y = 1"], ["x","y"]))</pre>`},
+    {title:'9. College calculus', desc:'derivative, integral', content:`<h3>Calculus (numeric)</h3><pre>print(derivative("x^3", "x", 2))
+print(integral("x^2", "x", 0, 3))
+print(integral("sin(x)", "x", 0, pi))</pre>`},
+    {title:'10. Autocorrect', desc:'Typo correction system', content:`<h3>Autocorrect</h3><p>NovaLang auto-corrects close typos in keywords and names and shows a note.</p><pre>prnt("Hello")      # corrected to print
+print(sqt(144))     # corrected to sqrt</pre><p>This helps beginners and makes typing faster.</p>`},
+    {title:'11. Links & hyperlinks', desc:'Web and file link functions', content:`<h3>Links / Hyperlinks</h3><p>Use these functions to create clickable links in the Preview output:</p><pre>print(web_link("https://github.com/kristb98/coding-language", "Repo"))
+print(link("https://example.com", "Example"))
+print(hyperlink("https://wikipedia.org", "Wikipedia"))
+print(file_link("C:/Users/aramb/.copilot/repos/coding-language/index.html", "Local file"))</pre><p><code>open_url("https://...")</code> opens a link in a new tab.</p>`},
+    {title:'12. Practice', desc:'Try it yourself', content:`<h3>Practice</h3><ul><li>Make a function that solves <code>a*x+b=c</code>.</li><li>Compute mean/stddev for a list you create.</li><li>Solve a 3-variable system.</li><li>Create a clickable web link to your GitHub repo.</li><li>Create a file_link to a local file.</li></ul>`}
+  ];
+
+  function renderLessons(){ const list=document.getElementById('lessonList'); const content=document.getElementById('lessonContent'); list.innerHTML=''; LESSONS.forEach((l,i)=>{ const btn=document.createElement('button'); btn.className='lesson-item'+(i===0?' active':''); btn.innerHTML=`<span class="lesson-title">${l.title}</span><span class="lesson-desc">${l.desc}</span>`; btn.onclick=()=>{ document.querySelectorAll('.lesson-item').forEach(x=>x.classList.remove('active')); btn.classList.add('active'); content.innerHTML=l.content; }; list.appendChild(btn); }); content.innerHTML=LESSONS[0].content; }
+
+  runBtn.onclick=runScript;
+  clearBtn.onclick=()=>{ output.innerHTML=''; statusEl.textContent='Cleared'; };
+  resetBtn.onclick=()=>{ resetSession(); output.innerHTML='Session reset. Variables cleared.'; statusEl.textContent='Session reset'; };
+  exampleSelect.onchange=()=>{ const v=exampleSelect.value; if(EXAMPLES[v]){ editor.value=EXAMPLES[v]; statusEl.textContent='Example loaded'; output.innerHTML='Example loaded. Press "Preview / Run" to see output.'; } };
+  typeRunBtn.onclick=runTyperLine;
+  typerInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); runTyperLine(); } });
+  editor.addEventListener('keydown',(e)=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); runScript(); } if(e.key==='Tab'){ e.preventDefault(); const s=editor.selectionStart,end=editor.selectionEnd; editor.value=editor.value.substring(0,s)+'  '+editor.value.substring(end); editor.selectionStart=editor.selectionEnd=s+2; } });
+
+  // script save/load (localStorage)
+  function scriptKey(name){ return 'novalang_script_'+name; }
+  saveScriptBtn.onclick=()=>{ const name=(scriptName.value||'').trim(); if(!name){ alert('Enter a script name first.'); return; } localStorage.setItem(scriptKey(name), editor.value); statusEl.textContent='Script saved: '+name; };
+  loadScriptBtn.onclick=()=>{ const name=(scriptName.value||'').trim(); if(!name){ alert('Enter a script name to load.'); return; } const v=localStorage.getItem(scriptKey(name)); if(v===null){ alert('No saved script named: '+name); return; } editor.value=v; statusEl.textContent='Script loaded: '+name; };
+  deleteScriptBtn.onclick=()=>{ const name=(scriptName.value||'').trim(); if(!name){ alert('Enter a script name to delete.'); return; } localStorage.removeItem(scriptKey(name)); statusEl.textContent='Script deleted: '+name; };
+
+  renderLessons();
+  editor.value = EXAMPLES.welcome;
+  runScript();
+})();
+</script>
+</body>
+</html>
